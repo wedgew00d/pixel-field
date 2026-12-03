@@ -1,5 +1,5 @@
 /* ============================================================
-   pixel-field v0.1.1 — コードで描くドット絵のフィールド（残光 ZANKO の操作を載せた版）
+   pixel-field — コードで描くドット絵のフィールド（残光 ZANKO の操作を載せた版）
    - ルールは ZANKO の sim.js（v0.6.0）をそのまま使用。差し替えたのはステージだけ
    - 絵はすべてコードで生成。低解像度の1枚に番号（パレット）で描き、整数倍で拡大
    - 主人公はコマ絵なし：状態から骨組みを決め、ドットで描く
@@ -7,6 +7,7 @@
 (function () {
 'use strict';
 const Z = ZankoSim, T = Z.T, C = Z.C, ATK = Z.ATK, AU = window.ZankoAudio;
+const VERSION = 'v0.1.2';                     // 画面の左上にも出す（Pages に反映されたかを見分けるため）。上げるときは README も
 const VIEWER = window.PIXEL_VIEW || false;   // false=ゲーム 'size'=大きさと頭身の見比べ 'eyes'=目の見せ方の見比べ（ページ側で window.PIXEL_VIEW を立てる）
 const SEED = 1, VWMAX = 640, VHMAX = 340, LREF = 214;      // LREF: 背景の層の絵で「地面」にあたる行
 let sim = Z.create();
@@ -1006,6 +1007,7 @@ function present(){if(!img)return;if(POST.on&&POST.ok&&GT){try{postDraw()}catch(
 document.body.classList.toggle('viewer',!!VIEWER);document.body.classList.toggle('eyes',VIEWER==='eyes');
 if(VIEWER)$('modeBtn').addEventListener('click',()=>{auto=!auto;$('modeBtn').textContent=auto?'自動再生中（押すと自分で操作）':'自分で操作中（押すと自動再生）';newSims();releaseAll()});
 addEventListener('resize',layout);if(window.visualViewport)visualViewport.addEventListener('resize',layout);
+$('ver').textContent='pixel-field '+VERSION;
 postInit();
 document.body.classList.toggle('touch',isTouch);layout();newSims();postUI();
 R.cam.x=clamp(sim.p.x-W/2,0,WORLD-W);R.cam.y=clamp(sim.p.y-REF,0,WORLDH-H);

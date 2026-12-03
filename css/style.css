@@ -17,6 +17,8 @@
   /* UI はドットにしない（読みやすさ優先） */
   #hud{position:absolute;left:14px;top:12px;display:flex;align-items:center;gap:10px;font-size:11px;letter-spacing:.14em;
     color:#e8f4ff;text-shadow:0 1px 2px rgba(0,0,0,.7);pointer-events:none}
+  #ver{position:absolute;left:14px;top:30px;font-size:10px;letter-spacing:.1em;color:rgba(232,244,255,.72);text-shadow:0 1px 2px rgba(0,0,0,.8);pointer-events:none}
+  body.viewer #ver{top:44px}
   #hpbox{width:132px;height:7px;border-radius:4px;background:rgba(8,12,22,.6);box-shadow:0 0 0 1px rgba(255,255,255,.28);overflow:hidden}
   #hp{height:100%;width:100%;background:linear-gradient(90deg,#52d6ff,#a8f6ff);transition:width .18s}
   #todBtn{position:absolute;right:12px;top:8px;font:inherit;font-size:12px;letter-spacing:.08em;color:#ffe2a8;background:rgba(8,12,22,.5);
