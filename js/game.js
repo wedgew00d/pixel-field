@@ -1,5 +1,5 @@
 /* ============================================================
-   pixel-field v0.1.0 — コードで描くドット絵のフィールド（残光 ZANKO の操作を載せた版）
+   pixel-field v0.1.1 — コードで描くドット絵のフィールド（残光 ZANKO の操作を載せた版）
    - ルールは ZANKO の sim.js（v0.6.0）をそのまま使用。差し替えたのはステージだけ
    - 絵はすべてコードで生成。低解像度の1枚に番号（パレット）で描き、整数倍で拡大
    - 主人公はコマ絵なし：状態から骨組みを決め、ドットで描く
@@ -810,11 +810,12 @@ let img=null,view=null,isTouch=matchMedia('(pointer:coarse)').matches;
 //  後処理（ドットの絵の上に WebGL を重ねる。切れば元の絵のまま）
 //  ブルームは「光る色の画素」だけから作る。番号で持っているので、肌や白い服はにじまない
 // ============================================================
-const glc=$('gl');let gl=null,GP=null,GT=null,glScale=1;
+const glc=$('gl');let gl=null,GP=null,GT=null,GN=null,glScale=1;
 const VS='attribute vec2 p;varying vec2 v;uniform float fy;void main(){v=vec2(p.x*.5+.5,fy>0.?1.-(p.y*.5+.5):p.y*.5+.5);gl_Position=vec4(p,0.,1.);}';
-const FS_BLUR='precision mediump float;varying vec2 v;uniform sampler2D t;uniform vec2 d;void main(){vec3 c=texture2D(t,v).rgb*.227;c+=(texture2D(t,v+d*1.385).rgb+texture2D(t,v-d*1.385).rgb)*.316;c+=(texture2D(t,v+d*3.231).rgb+texture2D(t,v-d*3.231).rgb)*.0703;gl_FragColor=vec4(c,1.);}';
-const FS_FINAL=`precision mediump float;varying vec2 v;
-uniform sampler2D tB,tA,tS,tW,tD;uniform vec2 res;uniform float time,uBloom,uDof,uDofF,uSoft,uGrade,uFx,uFog,uCA;
+const PREC='#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\n';      // スマホの GPU は精度が粗いことがある。使えるなら高精度にする
+const FS_BLUR=PREC+'varying vec2 v;uniform sampler2D t;uniform vec2 d;void main(){vec3 c=texture2D(t,v).rgb*.227;c+=(texture2D(t,v+d*1.385).rgb+texture2D(t,v-d*1.385).rgb)*.316;c+=(texture2D(t,v+d*3.231).rgb+texture2D(t,v-d*3.231).rgb)*.0703;gl_FragColor=vec4(c,1.);}';
+const FS_FINAL=PREC+`varying vec2 v;
+uniform sampler2D tB,tA,tS,tW,tD,tN;uniform vec2 nOff;uniform vec2 res;uniform float time,uBloom,uDof,uDofF,uSoft,uGrade,uFx,uFog,uCA;
 uniform vec4 wave[4];uniform vec4 lt[12];uniform vec3 ltc[12];uniform vec3 haze;
 float h21(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1.,0.)),f.x),mix(h21(i+vec2(0.,1.)),h21(i+vec2(1.,1.)),f.x),f.y);}
@@ -833,7 +834,7 @@ void main(){
   if(uBloom>0.)c+=texture2D(tS,uv).rgb*.5*uBloom+texture2D(tW,uv).rgb*.62*uBloom;
   if(uGrade>0.){c=clamp(c,0.,1.);c=mix(c,c*c*(3.-2.*c),.32);c*=vec3(1.03,1.,.98);
     float vg=smoothstep(1.05,.3,length((v-.5)*vec2(1.,.85))*1.5);c*=mix(.6,1.,vg);
-    c+=(h21(floor(px)+fract(time)*61.7)-.5)*.04;}
+    c+=(texture2D(tN,(mod(floor(px)+nOff,128.)+.5)/128.).r-.5)*.04;}
   gl_FragColor=vec4(c,1.);}`;
 function glProg(fs){const mk=(t,src)=>{const sh=gl.createShader(t);gl.shaderSource(sh,src);gl.compileShader(sh);if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(sh));return sh};
   const pr=gl.createProgram();gl.attachShader(pr,mk(gl.VERTEX_SHADER,VS));gl.attachShader(pr,mk(gl.FRAGMENT_SHADER,fs));gl.bindAttribLocation(pr,0,'p');gl.linkProgram(pr);
@@ -849,6 +850,10 @@ function postInit(){
     GP={blur:glProg(FS_BLUR),fin:glProg(FS_FINAL)};
     const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
     glc.addEventListener('webglcontextlost',e=>{e.preventDefault();POST.ok=false;postShow()});
+    // 粒（グレイン）用のノイズ。シェーダーの中で乱数を計算すると、精度の粗い GPU で輪の模様になって流れたため、画像で持つ
+    {const n=new Uint8Array(128*128*4);for(let i=0;i<n.length;i++)n[i]=(Math.random()*256)|0;GN=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,GN);
+      gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,128,128,0,gl.RGBA,gl.UNSIGNED_BYTE,n);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);
+      gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.REPEAT);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.REPEAT)}
     POST.ok=true;
   }catch(err){console.warn('後処理は使えません：',err);POST.ok=false;gl=null}
 }
@@ -869,7 +874,8 @@ function postDraw(){
   if(POST.dof){pass(GT.B,GT.e,1.1/W,0);pass(GT.e.t,GT.f,0,1.1/H);pass(GT.f.t,GT.e,1.6/W,0);pass(GT.e.t,GT.f,0,1.6/H)}
   g.bindFramebuffer(g.FRAMEBUFFER,null);g.viewport(0,0,glc.width,glc.height);g.useProgram(fi.pr);g.uniform1f(fi.u.fy,1);
   const bind=(i,t,name)=>{g.activeTexture(g.TEXTURE0+i);g.bindTexture(g.TEXTURE_2D,t);g.uniform1i(fi.u[name],i)};
-  bind(0,GT.B,'tB');bind(1,GT.A,'tA');bind(2,GT.b.t,'tS');bind(3,GT.d.t,'tW');bind(4,GT.f.t,'tD');g.activeTexture(g.TEXTURE0);
+  bind(0,GT.B,'tB');bind(1,GT.A,'tA');bind(2,GT.b.t,'tS');bind(3,GT.d.t,'tW');bind(4,GT.f.t,'tD');bind(5,GN,'tN');g.activeTexture(g.TEXTURE0);
+  g.uniform2f(fi.u.nOff,(Math.random()*128)|0,(Math.random()*128)|0);
   g.uniform2f(fi.u.res,W,H);g.uniform1f(fi.u.time,simT);
   g.uniform1f(fi.u.uBloom,POST.bloom?1:0);g.uniform1f(fi.u.uDof,POST.dof?1:0);g.uniform1f(fi.u.uDofF,POST.dofFront?1:0);g.uniform1f(fi.u.uSoft,POST.soft?1:0);
   g.uniform1f(fi.u.uGrade,POST.grade?1:0);g.uniform1f(fi.u.uFx,POST.fx?1:0);g.uniform1f(fi.u.uFog,POST.fog?1:0);g.uniform1f(fi.u.uCA,POST.fx?0.45+POST.ca:0);
