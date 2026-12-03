@@ -7,7 +7,7 @@
 (function () {
 'use strict';
 const Z = ZankoSim, T = Z.T, C = Z.C, ATK = Z.ATK, AU = window.ZankoAudio;
-const VERSION = 'v0.1.2';                     // 画面の左上にも出す（Pages に反映されたかを見分けるため）。上げるときは README も
+const VERSION = 'v0.1.3';                     // 画面の左上にも出す（Pages に反映されたかを見分けるため）。上げるときは README も
 const VIEWER = window.PIXEL_VIEW || false;   // false=ゲーム 'size'=大きさと頭身の見比べ 'eyes'=目の見せ方の見比べ（ページ側で window.PIXEL_VIEW を立てる）
 const SEED = 1, VWMAX = 640, VHMAX = 340, LREF = 214;      // LREF: 背景の層の絵で「地面」にあたる行
 let sim = Z.create();
@@ -457,7 +457,7 @@ function drawHero(A,h,cx,cy,mode,gk){      // mode 0:通常 1:残像（市松で
     const dx=Math.abs(x1-x0),dy=-Math.abs(y1-y0),sx=x0<x1?1:-1,sy=y0<y1?1:-1;let e=dx+dy,n=0;const tot=Math.max(dx,-dy)||1;
     for(;n<60;n++){const col=(c2&&n/tot>=cut)?c2:c;for(const o of st)pen(x0+o[0],y0+o[1],col);
       if(x0===x1&&y0===y1)break;const e2=2*e;if(e2>=dy){e+=dy;x0+=sx}if(e2<=dx){e+=dx;y0+=sy}}};
-  const r=Math.round,hx=r(sk.hipX),hy=r(sk.hipY),sx=r(sk.sh[0]),sy=r(sk.sh[1]),hp=headPos(A,sk),kx=r(hp[0]),ky=r(hp[1]);
+  const r=Math.round,hx=r(sk.hipX),hy=r(sk.hipY),sx=r(sk.sh[0]),sy=r(sk.sh[1]),hp=headPos(A,sk),kx=sx+r(hp[0]-sk.sh[0]),ky=sy+r(hp[1]-sk.sh[1])+(A.big?0:1);      // 頭は「丸めた肩」からの決まった距離に置く（別々に丸めると、待機の呼吸で首が 2px と 3px を行き来する）。32px 版は首を 1px 短く（v0.1.3。night-street で見つけて直したもの）
   // 奥の腕と脚
   seg(sx,sy,sk.armB[0],sk.armB[1],S2,P.CK0);seg(sk.armB[0],sk.armB[1],sk.armB[2],sk.armB[3],S2,P.NV0);pen(r(sk.armB[2]),r(sk.armB[3]),P.SK0);
   seg(hx-1,hy,sk.legB[0],sk.legB[1],S3,P.NV0);seg(sk.legB[0],sk.legB[1],sk.legB[2],sk.legB[3]-1,S3,P.NV0,P.CK0,0.45);
@@ -696,7 +696,7 @@ function actorStep(A,s){
     c.vx=(c.vx+(ax-c.x)*0.2)*0.74;c.vy=(c.vy+(ay-c.y)*0.11)*0.86;c.x+=c.vx;c.y+=c.vy;
     c.ox=clamp(Math.round((c.x-ax)*0.5),-1,1);c.oy=clamp(Math.round((c.y-ay)*1.5),-Math.round(2*S),Math.round(2*S))}
   const hp=headPos(A,sk);
-  simChain(A.pony,pose.x+p.face*(hp[0]-(A.big?6.5:3.5))*S,p.y-1+(hp[1]-(A.big?2.5:1.5))*S,0.1*S,(-p.face*0.06+windAmp(simT,p.x)*0.03+Math.sin(R.t*0.13)*0.02)*S,p.y-1);
+  simChain(A.pony,pose.x+p.face*(hp[0]-(A.big?6.5:3.5))*S,p.y-(A.big||S>1?1:0)+(hp[1]-(A.big?2.5:1.5))*S,0.1*S,(-p.face*0.06+windAmp(simT,p.x)*0.03+Math.sin(R.t*0.13)*0.02)*S,p.y-1);
   if(p.sliding&&R.t%4===0)dust(pose.x+p.wall*C.HW,p.y-4,1,-p.wall*0.2,-0.3);
   if(p.dashT>0&&R.t%3===0)dust(pose.x-p.face*6,p.y-1,1,-p.face*0.4,-0.2);
   if(p.charge>12&&!p.dead){const full=p.charge>=C.CHARGE_T;
