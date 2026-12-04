@@ -7,7 +7,7 @@
 (function () {
 'use strict';
 const Z = ZankoSim, T = Z.T, C = Z.C, ATK = Z.ATK, AU = window.ZankoAudio;
-const VERSION = 'v0.1.8';                     // 画面の左上にも出す（Pages に反映されたかを見分けるため）。上げるときは README も
+const VERSION = 'v0.1.9';                     // 画面の左上にも出す（Pages に反映されたかを見分けるため）。上げるときは README も
 const VIEWER = window.PIXEL_VIEW || false;   // false=ゲーム 'size'=大きさと頭身の見比べ 'eyes'=目の見せ方の見比べ 'hero'=主人公の見比べ（今の主人公とフードの男）（ページ側で window.PIXEL_VIEW を立てる）
 const SEED = 1, VWMAX = 640, VHMAX = 340, LREF = 214;      // LREF: 背景の層の絵で「地面」にあたる行
 let sim = Z.create();
@@ -428,6 +428,9 @@ function skeleton(h){
     aF=sw.ang;blade={ang:sw.ang,reach:sw.reach};el=0.12;
     const swing=(sw.u-0.5)*(h.atk.id==='s2'?-1:1);
     lean+=0.1+swing*0.34*wind;aB=2.6-swing*0.7;
+    if(h.look&&h.atk.id==='dash'){      // フードの男のダッシュ斬りは「突き」（見た目だけ。当たり判定は低くて前に長い箱なので、突きの形のほうが合う）
+      const e=1-Math.pow(1-sw.u,3),pull=1-wind;          // 出だしで腕を引き、当たり判定が出る所で一気に伸ばす
+      aF=0.1+pull*0.5;el=0.04+pull*0.9;aB=2.95;lean+=0.12*e-swing*0.34*wind;blade={ang:0.07,reach:lerp(26,sw.reach+3,e),thrust:true}}
     if(h.kind==='idle'||h.kind==='run'){const big=a.heavy?1:0;
       f1=[5.6+big*2+sw.u*1.2,0];f2=[-5-big*1.5,0];hipY=-11.4+big*0.8;hipX=0.6+sw.u*(big?3:1.4)}
     else if(h.kind==='rise'||h.kind==='fall'){f1=[3.2,-5];f2=[-3.4,-2.6]}
@@ -633,7 +636,18 @@ function drawHeroBig(A,h,cx,cy,mode,gk){
   return{sk,tip};
 }
 // 剣閃：肩を中心にした三日月。外側に白い芯、内側は水色がディザで抜ける
+function drawThrust(a,cx,cy){
+  const k=a.live?1:1-a.fade/10;if(k<=0)return;
+  const ox=Math.round(a.x)+a.face*Math.round(a.sx)-cx,oy=Math.round(a.y)+Math.round(a.sy)-cy-1+Math.round(Math.sin(0.07)*a.reach*0.5);
+  const L=Math.round(a.reach*(a.live?(1-Math.pow(1-(a.u||0),3)):1))+4,x0=a.live?8:Math.round(8+(L-8)*(a.fade/10)*0.8);
+  for(let dx=x0;dx<=L;dx++){const t=(dx-8)/((L-8)||1),w=t>0.72?(t>0.9?0:1):2,x=ox+a.face*dx;      // 根もとは太く、先は尖る
+    for(let dy=-w;dy<=w;dy++){const y=oy+dy,b=bay(x,y);if(k<1&&b>=k*16)continue;
+      if(dy===0)put(x,y,P.SBW,5);else if(Math.abs(dy)===1)put(x,y,t>0.35?P.SB1:P.SB2,5);else if(b<(0.2+t*0.6)*16)put(x,y,P.SB2,5)}}
+  // 後ろへ流れる短い線（勢い）
+  for(const [yy,x1,x2] of [[-5,2,L*0.55],[4,-2,L*0.45],[-9,-4,L*0.3]])for(let dx=Math.round(x1);dx<=x2;dx++){const x=ox+a.face*dx,y=oy+yy;if(bay(x,y)<k*7&&((dx+yy)&1))put(x,y,P.SB3,5)}
+}
 function drawArc(a,cx,cy){
+  if(a.thrust)return drawThrust(a,cx,cy);
   const k=a.live?1:1-a.fade/10,sign=a.to>=a.from?1:-1,span=Math.abs(a.to-a.from);
   if(span<0.05||k<=0)return;
   const tail=a.live?0:(a.fade/10)*0.7,ox=Math.round(a.x)+a.face*Math.round(a.sx)-cx,oy=Math.round(a.y)+Math.round(a.sy)-cy-1;
@@ -749,8 +763,8 @@ function actorStep(A,s){
   if(p.atk&&p.atk.f>=ATK[p.atk.id].act[0]-1){
     const sw=sweepAngle(p.atk);
     if(live&&live.key===p.atk)live.to=sw.ang;
-    else{if(live)live.live=false;A.arcs.push({key:p.atk,live:true,x:pose.x,y:p.y,face:p.face,from:sw.from,to:sw.ang,reach:sw.reach*S,heavy:!!ATK[p.atk.id].heavy,fade:0,sx:1.2,sy:-22*S})}
-    const cur=A.arcs[A.arcs.length-1];cur.x=pose.x;cur.y=p.y;cur.face=p.face;cur.sx=sk.sh[0]*S;cur.sy=sk.sh[1]*S;
+    else{if(live)live.live=false;A.arcs.push({key:p.atk,live:true,x:pose.x,y:p.y,face:p.face,from:sw.from,to:sw.ang,reach:sw.reach*S,heavy:!!ATK[p.atk.id].heavy,fade:0,sx:1.2,sy:-22*S,thrust:!!A.look&&p.atk.id==='dash'})}
+    const cur=A.arcs[A.arcs.length-1];cur.x=pose.x;cur.y=p.y;cur.face=p.face;cur.sx=sk.sh[0]*S;cur.sy=sk.sh[1]*S;cur.u=sw.u;
     if(p.atk.f>ATK[p.atk.id].act[1])cur.live=false;
   }else if(live)live.live=false;
   for(let i=A.arcs.length-1;i>=0;i--){const a=A.arcs[i];if(!a.live&&++a.fade>9)A.arcs.splice(i,1)}
@@ -1053,7 +1067,8 @@ function readInput(){
 // 見比べ用の台本（同じ入力を2人に流す）
 const SCRIPT=[[{},50],[{right:1},32],[{right:1,dash:1},20],[{right:1},6],[{right:1,jump:1},14],[{right:1},30],[{},25],
   [{attack:1},2],[{},7],[{attack:1},2],[{},8],[{attack:1},2],[{},36],[{attack:1},52],[{},46],[{jump:1},10],[{jump:1,attack:1},2],[{},40],
-  [{left:1,dash:1,jump:1},3],[{left:1,dash:1},12],[{left:1,attack:1},2],[{left:1},30],[{right:1},2],[{},40]];
+  [{left:1,dash:1,jump:1},3],[{left:1,dash:1},12],[{left:1,attack:1},2],[{left:1},30],[{right:1},2],[{},40],
+  [{right:1,dash:1},7],[{right:1,dash:1,attack:1},2],[{right:1},6],[{},34],[{left:1,dash:1},7],[{left:1,dash:1,attack:1},2],[{left:1},6],[{},30],[{right:1},2],[{},24]];      // 最後の2回は地上のダッシュ斬り（右と左）
 let auto=VIEWER,sci=0,scf=0;
 function newSims(){
   if(!VIEWER){ACT=[[mkActor(1,0),sim]];const m=/[?&]hero=(\w+)/.exec(location.search);if(m&&LOOKS[m[1]])ACT[0][0].look=m[1];const hb=$('heroBtn');if(hb)hb.textContent='キャラ：'+(ACT[0][0].look==='white'?'フードの男':ACT[0][0].look?'フードの男（現代風）':'今の主人公')}      // ?hero=white / ?hero=modern で、本体をフードの男で遊べる
