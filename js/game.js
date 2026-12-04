@@ -7,7 +7,7 @@
 (function () {
 'use strict';
 const Z = ZankoSim, T = Z.T, C = Z.C, ATK = Z.ATK, AU = window.ZankoAudio;
-const VERSION = 'v0.1.6';                     // 画面の左上にも出す（Pages に反映されたかを見分けるため）。上げるときは README も
+const VERSION = 'v0.1.7';                     // 画面の左上にも出す（Pages に反映されたかを見分けるため）。上げるときは README も
 const VIEWER = window.PIXEL_VIEW || false;   // false=ゲーム 'size'=大きさと頭身の見比べ 'eyes'=目の見せ方の見比べ 'hero'=主人公の見比べ（今の主人公とフードの男）（ページ側で window.PIXEL_VIEW を立てる）
 const SEED = 1, VWMAX = 640, VHMAX = 340, LREF = 214;      // LREF: 背景の層の絵で「地面」にあたる行
 let sim = Z.create();
@@ -415,6 +415,10 @@ function skeleton(h){
     case'slide':hipX=-1.6;lean=-0.14;f1=[-3.2,-0.5];f2=[-4.6,-7];aF=1.25;aB=4.0;head=0.25;break;
     case'hurt':case'dead':lean=-0.42;f1=[3,-2.5];f2=[-3.5,0];aF=-0.7;aB=3.7;head=-0.3;break;
   }
+  // フードの男だけの姿勢（見た目だけ。v0.1.5 で一通り変えたうち、好評だったジャンプと落下だけを残した。攻撃・走り・着地は今の主人公と同じ）
+  if(h.look){
+    if(h.kind==='rise'){lean=0.16;f1=[2.6,-6.6];f2=[-1,-5.2];aF=2.25;aB=2.7;el=0.2}            // 両膝を畳んで上がる
+    else if(h.kind==='fall'){lean=0.04;f1=[3.4,-1.4];f2=[-3.6,-0.4];aF=0.2;aB=2.95;el=0.1}}    // 落下で両腕を広げる
   if(h.land>0&&h.kind!=='dash'){hipY+=h.land*0.5;f1[0]+=1;f2[0]-=1}
   let blade=null;
   if(h.atk){
@@ -735,7 +739,7 @@ function actorStep(A,s){
   else if(p.airDashT>0)kind='airdash';else if(!p.ground)kind=p.vy<0?'rise':'fall';else if(p.dashT>0)kind='dash';else if(Math.abs(p.vx)>0.1)kind='run';
   if(kind==='run')A.phase+=Math.abs(moved)/24*TAU;else if(kind!=='dash')A.phase=0;
   if(A.landT>0)A.landT--;
-  const pose={x:p.x+A.ox,y:p.y,face:p.face,kind,phase:A.phase,t:R.t,vy:p.vy,atk:p.atk?{id:p.atk.id,f:p.atk.f}:null,charge:p.charge,inv:p.inv,land:A.landT};
+  const pose={x:p.x+A.ox,y:p.y,face:p.face,kind,phase:A.phase,t:R.t,vy:p.vy,atk:p.atk?{id:p.atk.id,f:p.atk.f}:null,look:A.look,charge:p.charge,inv:p.inv,land:A.landT};
   A.pose=pose;const sk=skeleton(pose);
   // 剣閃：振っている間は刃に追従し、終わった所で消えていく
   const live=A.arcs.find(a=>a.live);
