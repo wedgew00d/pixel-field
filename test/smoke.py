@@ -28,6 +28,8 @@ with sync_playwright() as p:
     check('縦穴を登って台地に出る', r['shaft'] == 192, r['shaft'])
     check('演出が使え、手前のボケは既定で切れている', r['post'] == [True, True, False], r['post'])
     check('演出を切ると WebGL の面が隠れる', r['glOff'] == 'none', r['glOff'])
+    h = pg.evaluate("""()=>{const g=window.__game,b=document.getElementById('heroBtn'),o=[];b.click();g.step(3);o.push(g.ACT[0][0].look,b.textContent);b.click();g.step(3);o.push(g.ACT[0][0].look||'',b.textContent);return o}""")
+    check('キャラのボタンで、フードの男と今の主人公が替わる', h == ['white', 'キャラ：フードの男', '', 'キャラ：今の主人公'], h)
     check('通しでエラーなし', not errs, errs)
     b.close()
 sys.exit(0 if ok else 1)

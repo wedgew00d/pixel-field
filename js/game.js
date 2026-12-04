@@ -971,6 +971,7 @@ function wake(){if(AU&&!AU.ready)try{AU.start();AU.setPlay(true)}catch(_){}}
 addEventListener('keydown',e=>{const act=KEYMAP[e.code];if(act)e.preventDefault();if(e.repeat)return;wake();
   if(e.code==='KeyT'){todGo=true;return}
   if(e.code==='KeyP'){POST.on=!POST.on;postShow();postUI();return}
+  if(e.code==='KeyH'&&!VIEWER){setHero();return}
   if(e.code==='KeyB'){setEye(EYE_ORDER[(EYE_ORDER.indexOf(R.eye)+1)%6]);return}
   if(e.code==='KeyM'&&AU){AU.setVol('bgm',AU.vol.bgm>0?0:50);return}
   if(!act)return;held[act]=true;if(act in latch)latch[act]=2;
@@ -1014,6 +1015,11 @@ function postUI(){const box=$('postList');box.innerHTML='';
   $('postBtn').textContent='演出：'+(POST.on&&POST.ok?'ON':'OFF')}
 $('postBtn').addEventListener('click',()=>{$('postPanel').classList.toggle('show')});
 function setEye(v){R.eye=v;$('eyeBtn').textContent='目：'+EYES[v]}
+// 操作キャラの切り替え（H キー／右上のボタン）。骨組みと当たり判定は同じなので、その場で見た目だけ替わる。選択は保存しない
+const HEROES=[[undefined,'今の主人公'],['white','フードの男']];
+function setHero(look){const A=ACT[0][0];if(arguments.length===0)look=HEROES[(HEROES.findIndex(h=>h[0]===A.look)+1)%HEROES.length][0];A.look=look;A.tailA.init=A.tailB.init=A.pony.init=A.chest.init=false;
+  const b=$('heroBtn');if(b)b.textContent='キャラ：'+(HEROES.find(h=>h[0]===look)||[0,'フードの男（現代風）'])[1]}
+if($('heroBtn'))$('heroBtn').addEventListener('click',()=>setHero());
 $('eyeBtn').addEventListener('click',()=>setEye(EYE_ORDER[(EYE_ORDER.indexOf(R.eye)+1)%6]));
 let ext=null;                               // 検証用：外から入れる入力
 function readInput(){
@@ -1043,7 +1049,7 @@ const SCRIPT=[[{},50],[{right:1},32],[{right:1,dash:1},20],[{right:1},6],[{right
   [{left:1,dash:1,jump:1},3],[{left:1,dash:1},12],[{left:1,attack:1},2],[{left:1},30],[{right:1},2],[{},40]];
 let auto=VIEWER,sci=0,scf=0;
 function newSims(){
-  if(!VIEWER){ACT=[[mkActor(1,0),sim]];const m=/[?&]hero=(\w+)/.exec(location.search);if(m&&LOOKS[m[1]])ACT[0][0].look=m[1]}      // ?hero=white / ?hero=modern で、本体をフードの男で遊べる
+  if(!VIEWER){ACT=[[mkActor(1,0),sim]];const m=/[?&]hero=(\w+)/.exec(location.search);if(m&&LOOKS[m[1]])ACT[0][0].look=m[1];const hb=$('heroBtn');if(hb)hb.textContent='キャラ：'+(ACT[0][0].look==='white'?'フードの男':ACT[0][0].look?'フードの男（現代風）':'今の主人公')}      // ?hero=white / ?hero=modern で、本体をフードの男で遊べる
   else if(VIEWER==='hero'){ACT=[[mkActor(1,-44),Z.create()],[mkActor(1,0),Z.create()],[mkActor(1,44),Z.create()]];ACT[0][0].label='今の主人公';ACT[1][0].look='white';ACT[1][0].label='フードの男・ファンタジー風';ACT[2][0].look='modern';ACT[2][0].label='フードの男・現代風';for(const a of ACT){a[1].enemies.length=0;a[1].p.x+=90}sim=ACT[0][1]}
   else if(VIEWER==='eyes'){ACT=EYE_ORDER.map((e,i)=>{const A=mkActor(1,(i-2.5)*36);A.eye=e;A.label=EYES[e];return[A,Z.create()]});for(const a of ACT){a[1].enemies.length=0;a[1].p.x+=110}sim=ACT[0][1]}
   else{ACT=[[mkActor(1,-58),Z.create()],[mkActor(1,0),Z.create()],[mkActor(1.5,62),Z.create()]];ACT[0][0].label='今の基準（約32px・頭7px）';ACT[1][0].big=true;ACT[1][0].label='3頭身寄り（約36px・頭13px）';ACT[2][0].label='一回り大きく（約48px・頭11px）';for(const a of ACT){a[1].enemies.length=0;a[1].p.x+=60}sim=ACT[0][1]}
