@@ -7,8 +7,8 @@
 (function () {
 'use strict';
 const Z = ZankoSim, T = Z.T, C = Z.C, ATK = Z.ATK, AU = window.ZankoAudio;
-const VERSION = 'v0.1.3';                     // 画面の左上にも出す（Pages に反映されたかを見分けるため）。上げるときは README も
-const VIEWER = window.PIXEL_VIEW || false;   // false=ゲーム 'size'=大きさと頭身の見比べ 'eyes'=目の見せ方の見比べ（ページ側で window.PIXEL_VIEW を立てる）
+const VERSION = 'v0.1.4';                     // 画面の左上にも出す（Pages に反映されたかを見分けるため）。上げるときは README も
+const VIEWER = window.PIXEL_VIEW || false;   // false=ゲーム 'size'=大きさと頭身の見比べ 'eyes'=目の見せ方の見比べ 'hero'=主人公の見比べ（今の主人公とフードの男）（ページ側で window.PIXEL_VIEW を立てる）
 const SEED = 1, VWMAX = 640, VHMAX = 340, LREF = 214;      // LREF: 背景の層の絵で「地面」にあたる行
 let sim = Z.create();
 const LV = sim.L, WORLD = LV.W * T, WORLDH = LV.H * T, GROUNDY = LV.GY * T;
@@ -29,7 +29,7 @@ const P={SKY0:1,SKY1:2,SKY2:3,SKY3:4,SKY4:5,SUN:6,CL1:7,CL2:8,MT1:9,MT2:10,PN1:1
   ST0:13,ST1:14,ST2:15,ST3:16,LF0:17,LF1:18,LF2:19,LF3:20,LF4:21,BK0:22,BK1:23,BK2:24,
   SO0:25,SO1:26,SO2:27,WA0:28,WA1:29,WA2:30,WD0:31,WD1:32,LAMP:33,WIN:34,FL1:35,FL2:36,
   CK0:37,CK1:38,CK2:39,SC1:40,SC2:41,FACE:42,EYE:43,LTH:44,INK:45,HAZE:46,FLY:47,
-  NV0:48,NV1:49,NV2:50,SK0:51,SK1:52,HR0:53,HR1:54,HR2:55,BLW:56,BL1:57,BL2:58,BL3:59,AMB:60,AMD:61,CAVE:62,SBW:63,SB1:64,SB2:65,SB3:66};      // SB*：刃と剣閃（色は BL* と同じ。にじみの強さだけ別に持つ）
+  NV0:48,NV1:49,NV2:50,SK0:51,SK1:52,HR0:53,HR1:54,HR2:55,BLW:56,BL1:57,BL2:58,BL3:59,AMB:60,AMD:61,CAVE:62,SBW:63,SB1:64,SB2:65,SB3:66,RB0:67,RB1:68,RB2:69};      // SB*：刃と剣閃（色は BL* と同じ。にじみの強さだけ別に持つ）
 const NPAL=72, M_EARTH=200, M_BACK=201, M_WATER=202;
 const hex=h=>[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)];
 const DAY=new Array(NPAL).fill([0,0,0]);
@@ -49,6 +49,8 @@ setc('FACE','#2a2032');setc('EYE','#fff4c0');setc('LTH','#5c3c34');setc('INK','#
 setc('NV0','#1c2440');setc('NV1','#2c3c68');setc('NV2','#4a6498');
 setc('SK0','#c08a74');setc('SK1','#f0c4a4');
 setc('HR0','#7c88a8');setc('HR1','#c4cce0');setc('HR2','#f4f6ff');
+// フードの男（焦げ茶の版）のローブ
+setc('RB0','#33262c');setc('RB1','#5e4436');setc('RB2','#8c6a48');
 // 光る色（時間帯で変えない）：刃は水色、敵は琥珀色
 setc('BLW','#ffffff');setc('BL1','#a8f6ff');setc('BL2','#52d6ff');setc('BL3','#2a86d0');
 setc('SBW','#ffffff');setc('SB1','#a8f6ff');setc('SB2','#52d6ff');setc('SB3','#2a86d0');setc('AMB','#ffb84d');setc('AMD','#b8641c');
@@ -440,7 +442,7 @@ function mkChain(n,seg){return{n,seg,init:false,p:Array.from({length:n},()=>({x:
 R.bangs=false;R.eye=5;
 const EYES=['出す','房の間から','前髪の影','隠して光らせる','隠す','房の間・目は影色'],EYE_ORDER=[0,1,5,2,3,4];
 // 役者：主人公1人ぶんの見た目の状態（S は描く大きさ。1=約32px、1.5=約48px）
-function mkActor(S,ox){return{S,ox:ox||0,pony:mkChain(8,2.3*S),chest:{x:0,y:0,vx:0,vy:0,ox:0,oy:0,init:false},arcs:[],ghosts:[],phase:0,lastX:0,landT:0,pose:null}}
+function mkActor(S,ox){return{S,ox:ox||0,pony:mkChain(8,2.3*S),tailA:mkChain(5,2.3),tailB:mkChain(5,2.1),chest:{x:0,y:0,vx:0,vy:0,ox:0,oy:0,init:false},arcs:[],ghosts:[],phase:0,lastX:0,landT:0,pose:null}}
 function simChain(ch,ax,ay,g,wind,floor){const p=ch.p;
   if(!ch.init){ch.init=true;for(let i=0;i<ch.n;i++){p[i].x=p[i].px=ax;p[i].y=p[i].py=ay+i*ch.seg}}
   p[0].x=ax;p[0].y=ay;
@@ -450,6 +452,7 @@ function simChain(ch,ax,ay,g,wind,floor){const p=ch.p;
 const S3=[[-1,-1],[0,-1],[1,-1],[-1,0],[0,0],[1,0],[-1,1],[0,1],[1,1]],S2=[[0,0],[1,0],[0,1],[1,1]],S1=[[0,0]];
 function drawHero(A,h,cx,cy,mode,gk){      // mode 0:通常 1:残像（市松で水色） 2:白く光る
   if(A.S>1)return drawHeroBig(A,h,cx,cy,mode,gk);
+  if(A.look)return drawHood(A,h,cx,cy,mode,gk);
   const pony=A.pony;
   const sk=skeleton(h),f=h.face,X0=Math.round(h.x)-cx,Y0=Math.round(h.y)-cy-1;
   const pen=(lx,ly,c)=>{const x=X0+f*lx,y=Y0+ly;if(mode===1){if(((x+y)&1)&&bay(x,y)<gk)put(x,y,P.BL3,5)}else put(x,y,mode===2?P.BLW:c,5)};
@@ -502,6 +505,57 @@ function drawHero(A,h,cx,cy,mode,gk){      // mode 0:通常 1:残像（市松で
   seg(sx,sy,sk.armF[0],sk.armF[1],S2,P.CK1,P.SC1,0.55);seg(sk.armF[0],sk.armF[1],sk.armF[2],sk.armF[3],S2,P.NV1);
   {const ax=r(sk.armF[2]),ay=r(sk.armF[3]);for(const o of S2)pen(ax+o[0],ay+o[1],P.SK1)}
   // 刃
+  let tip=null;
+  if(sk.blade&&mode!==1){const b=sk.blade,ax=sk.armF[2],ay=sk.armF[3],tx=sk.sh[0]+Math.cos(b.ang)*b.reach,ty=sk.sh[1]+Math.sin(b.ang)*b.reach;
+    seg(ax,ay,tx,ty,S3,b.held?P.SB3:P.SB2);seg(ax,ay,tx,ty,S2,b.held?P.SB2:P.SB1);seg(ax,ay,tx,ty,S1,b.held?P.SB1:P.SBW);
+    tip=[X0+f*r((ax+tx)/2),Y0+r((ay+ty)/2),b.held];}
+  return{sk,tip};
+}
+// ---- フードの男（約32px）。骨組みと動きは今の主人公と同じで、置くドットだけが違う ----
+// 見分けの印：前に突き出たフードのつば（目の代わりの「前に出る形」）、腰の後ろに垂れる裾2枚（紐の物理）、腰の帯と前に垂れる結び、手前の腕の籠手
+const HOOD=["...LLL...","..LLLLL..",".HHLLLLL.",".hHHHLLLL",".hHHHFFS.",".hHHHfSS.","..hHHsS..","..hhH...."];
+const LOOKS={
+  white:{r0:P.CK0,r1:P.CK1,r2:P.CK2,i0:P.NV0,i1:P.NV1,sash:P.SC1,sash2:P.SC2,b0:P.BK0,b1:P.LTH,gl:P.LTH},      // 白いローブに赤い帯
+  brown:{r0:P.RB0,r1:P.RB1,r2:P.RB2,i0:P.CK0,i1:P.CK1,sash:P.LTH,sash2:P.WD1,b0:P.BK0,b1:P.BK1,gl:P.WD1}};   // 焦げ茶のローブに生成りの服
+function drawHood(A,h,cx,cy,mode,gk){
+  const K=LOOKS[A.look],sk=skeleton(h),f=h.face,X0=Math.round(h.x)-cx,Y0=Math.round(h.y)-cy-1;
+  const pen=(lx,ly,c)=>{const x=X0+f*lx,y=Y0+ly;if(mode===1){if(((x+y)&1)&&bay(x,y)<gk)put(x,y,P.BL3,5)}else put(x,y,mode===2?P.BLW:c,5)};
+  const seg=(x0,y0,x1,y1,st,c,c2,cut)=>{x0=Math.round(x0);y0=Math.round(y0);x1=Math.round(x1);y1=Math.round(y1);
+    const dx=Math.abs(x1-x0),dy=-Math.abs(y1-y0),sx=x0<x1?1:-1,sy=y0<y1?1:-1;let e=dx+dy,n=0;const tot=Math.max(dx,-dy)||1;
+    for(;n<60;n++){const col=(c2&&n/tot>=cut)?c2:c;for(const o of st)pen(x0+o[0],y0+o[1],col);
+      if(x0===x1&&y0===y1)break;const e2=2*e;if(e2>=dy){e+=dy;x0+=sx}if(e2<=dx){e+=dx;y0+=sy}}};
+  const r=Math.round,hx=r(sk.hipX),hy=r(sk.hipY),sx=r(sk.sh[0]),sy=r(sk.sh[1]),kx=sx+r(sk.hd[0]-sk.sh[0]),ky=sy+r(sk.hd[1]-sk.sh[1])+1;   // 頭は「丸めた肩」からの決まった距離（首の件と同じ置き方）
+  // 裾（世界の座標で持つので pen を通さない）。w：付け根の幅
+  // 線ではなく四角い判を並べて、布の幅を出す（線だと紐に見えた）。後ろ側と下側の縁は暗い色
+  const tail=(ch,c,edge,w)=>{if(mode===1)return;const pp=ch.p;for(let i=1;i<ch.n;i++){const ww=i>ch.n-3?w-1:w,ax=Math.round(pp[i-1].x)-cx,ay=Math.round(pp[i-1].y)-cy,bx=Math.round(pp[i].x)-cx,by=Math.round(pp[i].y)-cy,n=Math.max(Math.abs(bx-ax),Math.abs(by-ay))||1;
+    for(let j=0;j<=n;j++){const x=Math.round(ax+(bx-ax)*j/n),y=Math.round(ay+(by-ay)*j/n);
+      for(let u=0;u<ww;u++)for(let v=0;v<ww;v++)put(x-f*u,y+v,mode===2?P.BLW:(u===ww-1||(v===ww-1&&ww>2)?edge:c),5)}}};
+  // 奥の腕、奥の裾、奥の脚
+  seg(sx,sy,sk.armB[0],sk.armB[1],S2,K.r0);seg(sk.armB[0],sk.armB[1],sk.armB[2],sk.armB[3],S2,K.r0);pen(r(sk.armB[2]),r(sk.armB[3]),P.SK0);
+  tail(A.tailB,K.r0,K.r0,2);
+  seg(hx-1,hy,sk.legB[0],sk.legB[1],S3,K.i0);seg(sk.legB[0],sk.legB[1],sk.legB[2],sk.legB[3]-1,S3,K.i0,K.b0,0.4);
+  {const fx=r(sk.legB[2]),fy=r(sk.legB[3]);for(let i=0;i<=2;i++){pen(fx+i,fy,K.b0);if(i<2)pen(fx+i,fy-1,K.b0)}}
+  // 胴：ローブ。前は開いていて、中の服が1列見える。腰に帯
+  {const n=Math.max(Math.abs(sx-hx),Math.abs(sy-hy))||1;
+    for(let i=0;i<=n;i++){const u=i/n,x=r(lerp(hx,sx,u)),y=r(lerp(hy-1,sy+1,u)),belt=u>0.12&&u<0.34;
+      for(let d=-2;d<=2;d++){let c=K.r1;if(d===-2)c=K.r0;else if(d===1)c=K.r2;else if(d===2)c=K.i1;if(belt)c=d===-2?K.sash:K.sash2;pen(x+d,y,c)}
+      if(u>0.8)pen(x-3,y,K.r0)}}                                       // 肩まわりを 1px 広く（首の後ろに溜まるフードの布）
+  for(let j=-1;j<=1;j++)for(let d=-2;d<=2;d++)pen(hx+d,hy+j,d===-2?K.r0:d===2?K.i1:K.r1);
+  pen(hx+3,hy-1,K.sash);pen(hx+3,hy,K.sash);pen(hx+3,hy+1,K.sash2);       // 帯の結びが前に垂れる
+  // 手前の脚とブーツ、手前の裾
+  seg(hx+1,hy,sk.legF[0],sk.legF[1],S3,K.i1);
+  seg(sk.legF[0],sk.legF[1],sk.legF[2],sk.legF[3]-1,S3,K.i1,K.b1,0.4);
+  {const fx=r(sk.legF[2]),fy=r(sk.legF[3]);for(let i=-1;i<=3;i++){pen(fx+i,fy,K.b1);if(i<3)pen(fx+i,fy-1,K.b1)}pen(fx-1,fy,K.b0)}
+  // 腰から腿にかかるローブの裾（前は開けて、脚の動きを見せる）
+  for(let j=1;j<=4;j++)for(let d=-3;d<=(j>2?0:1);d++)pen(hx+d,hy+j,d===-3||j===4?K.r0:d>=0&&j<3?K.r2:K.r1);
+  tail(A.tailA,K.r1,K.r0,3);
+  // フード：顔はあごだけ肌。目はつばの影の中
+  {const C={L:K.r2,H:K.r1,h:K.r0,F:P.FACE,f:P.SK0,S:P.SK1,s:P.SK0};
+    for(let j=0;j<8;j++)for(let i=0;i<9;i++){const ch=HOOD[j][i];if(ch!=='.')pen(kx+i-4,ky+j-4,C[ch])}}
+  // 手前の腕：広い袖、前腕に籠手
+  seg(sx,sy,sk.armF[0],sk.armF[1],S2,K.r2);pen(r(sk.armF[0]),r(sk.armF[1])+2,K.r1);
+  seg(sk.armF[0],sk.armF[1],sk.armF[2],sk.armF[3],S2,K.r1,K.gl,0.45);
+  {const ax=r(sk.armF[2]),ay=r(sk.armF[3]);for(const o of S2)pen(ax+o[0],ay+o[1],P.SK1)}
   let tip=null;
   if(sk.blade&&mode!==1){const b=sk.blade,ax=sk.armF[2],ay=sk.armF[3],tx=sk.sh[0]+Math.cos(b.ang)*b.reach,ty=sk.sh[1]+Math.sin(b.ang)*b.reach;
     seg(ax,ay,tx,ty,S3,b.held?P.SB3:P.SB2);seg(ax,ay,tx,ty,S2,b.held?P.SB2:P.SB1);seg(ax,ay,tx,ty,S1,b.held?P.SB1:P.SBW);
@@ -661,7 +715,7 @@ function fxEvent(e,A){
     case'charged':ring(e.x,e.y,22,12,P.BLW);break;
     case'check':ring(e.x,e.y-20,30,20,P.BL1);break;
     case'spawn':ring(e.x,e.y,20,14,P.BLW);break;
-    case'respawn':ring(e.x,e.y-14,20,14,P.BLW);A.pony.init=false;A.chest.init=false;break;
+    case'respawn':ring(e.x,e.y-14,20,14,P.BLW);A.pony.init=false;A.chest.init=false;A.tailA.init=A.tailB.init=false;break;
   }
 }
 let prnd=mulberry(SEED*7+3);
@@ -695,6 +749,9 @@ function actorStep(A,s){
     if(!c.init||Math.abs(c.x-ax)>14*S||Math.abs(c.y-ay)>14*S){c.init=true;c.x=ax;c.y=ay;c.vx=c.vy=0}
     c.vx=(c.vx+(ax-c.x)*0.2)*0.74;c.vy=(c.vy+(ay-c.y)*0.11)*0.86;c.x+=c.vx;c.y+=c.vy;
     c.ox=clamp(Math.round((c.x-ax)*0.5),-1,1);c.oy=clamp(Math.round((c.y-ay)*1.5),-Math.round(2*S),Math.round(2*S))}
+  if(A.look){const ax=pose.x+p.face*(sk.hipX-2),ay=p.y-1+sk.hipY+3,w=-p.face*0.05+windAmp(simT,p.x)*0.03+Math.sin(R.t*0.13)*0.015;
+    simChain(A.tailA,ax,ay,0.2,w,p.y-3);simChain(A.tailB,ax+p.face,ay,0.17,w*1.3-p.face*0.03,p.y-2);
+    for(const ch of [A.tailA,A.tailB])for(let i=1;i<ch.n;i++){const q=ch.p[i];if((q.x-ch.p[0].x)*p.face>0)q.x=ch.p[0].x}}      // 裾は体の前へ回りこませない
   const hp=headPos(A,sk);
   simChain(A.pony,pose.x+p.face*(hp[0]-(A.big?6.5:3.5))*S,p.y-(A.big||S>1?1:0)+(hp[1]-(A.big?2.5:1.5))*S,0.1*S,(-p.face*0.06+windAmp(simT,p.x)*0.03+Math.sin(R.t*0.13)*0.02)*S,p.y-1);
   if(p.sliding&&R.t%4===0)dust(pose.x+p.wall*C.HW,p.y-4,1,-p.wall*0.2,-0.3);
@@ -893,7 +950,7 @@ function postDraw(){
 function layout(){
   const fw=frame.clientWidth,fh=frame.clientHeight;if(!fw||!fh)return;
   const band=fh/fw>1.25,bh=band?Math.round(Math.min(fw*0.8,fh*0.56)):fh,dpr=window.devicePixelRatio||1;
-  const f=Math.max(1,Math.round(bh*dpr/(VIEWER==='eyes'?132:VIEWER?176:256)));
+  const f=Math.max(1,Math.round(bh*dpr/((VIEWER==='eyes'||VIEWER==='hero')?132:VIEWER?176:256)));
   const nw=clamp(Math.ceil(fw*dpr/f),160,VWMAX),nh=clamp(Math.ceil(bh*dpr/f),120,VHMAX);
   $('view').style.height=bh+'px';frame.classList.toggle('band',band);
   if(img&&nw===W&&nh===H&&canvas.style.width===(W*f/dpr)+'px'){measureButtons();return}
@@ -982,7 +1039,8 @@ const SCRIPT=[[{},50],[{right:1},32],[{right:1,dash:1},20],[{right:1},6],[{right
   [{left:1,dash:1,jump:1},3],[{left:1,dash:1},12],[{left:1,attack:1},2],[{left:1},30],[{right:1},2],[{},40]];
 let auto=VIEWER,sci=0,scf=0;
 function newSims(){
-  if(!VIEWER){ACT=[[mkActor(1,0),sim]]}
+  if(!VIEWER){ACT=[[mkActor(1,0),sim]];const m=/[?&]hero=(\w+)/.exec(location.search);if(m&&LOOKS[m[1]])ACT[0][0].look=m[1]}      // ?hero=white / ?hero=brown で、本体をフードの男で遊べる
+  else if(VIEWER==='hero'){ACT=[[mkActor(1,-44),Z.create()],[mkActor(1,0),Z.create()],[mkActor(1,44),Z.create()]];ACT[0][0].label='今の主人公';ACT[1][0].look='white';ACT[1][0].label='フードの男・白いローブ';ACT[2][0].look='brown';ACT[2][0].label='フードの男・焦げ茶のローブ';for(const a of ACT){a[1].enemies.length=0;a[1].p.x+=90}sim=ACT[0][1]}
   else if(VIEWER==='eyes'){ACT=EYE_ORDER.map((e,i)=>{const A=mkActor(1,(i-2.5)*36);A.eye=e;A.label=EYES[e];return[A,Z.create()]});for(const a of ACT){a[1].enemies.length=0;a[1].p.x+=110}sim=ACT[0][1]}
   else{ACT=[[mkActor(1,-58),Z.create()],[mkActor(1,0),Z.create()],[mkActor(1.5,62),Z.create()]];ACT[0][0].label='今の基準（約32px・頭7px）';ACT[1][0].big=true;ACT[1][0].label='3頭身寄り（約36px・頭13px）';ACT[2][0].label='一回り大きく（約48px・頭11px）';for(const a of ACT){a[1].enemies.length=0;a[1].p.x+=60}sim=ACT[0][1]}
   if(VIEWER){for(const el of document.querySelectorAll('.tag'))el.remove();for(const [A] of ACT){A.tag=document.createElement('div');A.tag.className='tag';A.tag.textContent=A.label;document.body.appendChild(A.tag)}}
@@ -1004,7 +1062,7 @@ function hud(){const hp=Math.max(0,sim.p.hp);if(hp!==hpShown){hpShown=hp;hpEl.st
     ACT.forEach(([A,s],i)=>{const el=A.tag;el.style.left=(r.left+(A.pose.x-cx)*k)+'px';el.style.top=(r.top+(s.p.y-cy+7+(VIEWER?(i&1)*9:0))*k)+'px'})}}
 function present(){if(!img)return;if(POST.on&&POST.ok&&GT){try{postDraw()}catch(err){console.warn(err);POST.ok=false;postShow()}}
   if(!(POST.on&&POST.ok&&GT)){view.set(out);ctx.putImageData(img,0,0)}hud()}
-document.body.classList.toggle('viewer',!!VIEWER);document.body.classList.toggle('eyes',VIEWER==='eyes');
+document.body.classList.toggle('viewer',!!VIEWER);document.body.classList.toggle('eyes',VIEWER==='eyes'||VIEWER==='hero');
 if(VIEWER)$('modeBtn').addEventListener('click',()=>{auto=!auto;$('modeBtn').textContent=auto?'自動再生中（押すと自分で操作）':'自分で操作中（押すと自動再生）';newSims();releaseAll()});
 addEventListener('resize',layout);if(window.visualViewport)visualViewport.addEventListener('resize',layout);
 $('ver').textContent='pixel-field '+VERSION;

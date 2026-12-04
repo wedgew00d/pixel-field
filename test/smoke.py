@@ -1,4 +1,4 @@
-"""ヘッドレスの Chromium で3ページを開き、エラーが無いこと・ステージを通れること・演出の入切を確かめる。
+"""ヘッドレスの Chromium で各ページを開き、エラーが無いこと・ステージを通れること・演出の入切を確かめる。
 使い方: python3 test/smoke.py   （要 playwright）"""
 import pathlib, sys
 from playwright.sync_api import sync_playwright
@@ -9,10 +9,10 @@ def check(name, cond, info=''):
     print(('OK  ' if cond else 'NG  ') + name, info); ok = ok and bool(cond)
 with sync_playwright() as p:
     b = p.chromium.launch(args=['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'])
-    for page in ['index.html', 'compare/size.html', 'compare/eyes.html', 'legacy/01.html']:
+    for page in ['index.html', 'compare/size.html', 'compare/eyes.html', 'compare/hero.html', 'legacy/01.html', 'index.html?hero=white', 'index.html?hero=brown']:
         pg = b.new_page(viewport={'width': 1280, 'height': 720}); errs = []
         pg.on('pageerror', lambda e: errs.append(str(e)))
-        pg.goto('file://' + str(root / page)); pg.wait_for_timeout(1200)
+        pg.goto('file://' + str(root) + '/' + page); pg.wait_for_timeout(1200)
         check(page + ' がエラーなく動く', not errs, errs)
         pg.close()
     pg = b.new_page(viewport={'width': 1280, 'height': 720}); errs = []
