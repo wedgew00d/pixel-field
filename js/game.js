@@ -7,7 +7,7 @@
 (function () {
 'use strict';
 const Z = ZankoSim, T = Z.T, C = Z.C, ATK = Z.ATK, AU = window.ZankoAudio;
-const VERSION = 'v0.1.9';                     // 画面の左上にも出す（Pages に反映されたかを見分けるため）。上げるときは README も
+const VERSION = 'v0.1.10';                     // 画面の左上にも出す（Pages に反映されたかを見分けるため）。上げるときは README も
 const VIEWER = window.PIXEL_VIEW || false;   // false=ゲーム 'size'=大きさと頭身の見比べ 'eyes'=目の見せ方の見比べ 'hero'=主人公の見比べ（今の主人公とフードの男）（ページ側で window.PIXEL_VIEW を立てる）
 const SEED = 1, VWMAX = 640, VHMAX = 340, LREF = 214;      // LREF: 背景の層の絵で「地面」にあたる行
 let sim = Z.create();
@@ -637,14 +637,23 @@ function drawHeroBig(A,h,cx,cy,mode,gk){
 }
 // 剣閃：肩を中心にした三日月。外側に白い芯、内側は水色がディザで抜ける
 function drawThrust(a,cx,cy){
-  const k=a.live?1:1-a.fade/10;if(k<=0)return;
+  const k=a.live?1:1-a.fade/10;if(k<=0||!a.burst)return;      // burst の無いものは、振りが終わった後に作られる空の剣閃（三日月では見えないが、突きでは描かれてしまう）
   const ox=Math.round(a.x)+a.face*Math.round(a.sx)-cx,oy=Math.round(a.y)+Math.round(a.sy)-cy-1+Math.round(Math.sin(0.07)*a.reach*0.5);
   const L=Math.round(a.reach*(a.live?(1-Math.pow(1-(a.u||0),3)):1))+4,x0=a.live?8:Math.round(8+(L-8)*(a.fade/10)*0.8);
-  for(let dx=x0;dx<=L;dx++){const t=(dx-8)/((L-8)||1),w=t>0.72?(t>0.9?0:1):2,x=ox+a.face*dx;      // 根もとは太く、先は尖る
-    for(let dy=-w;dy<=w;dy++){const y=oy+dy,b=bay(x,y);if(k<1&&b>=k*16)continue;
-      if(dy===0)put(x,y,P.SBW,5);else if(Math.abs(dy)===1)put(x,y,t>0.35?P.SB1:P.SB2,5);else if(b<(0.2+t*0.6)*16)put(x,y,P.SB2,5)}}
+  const dot=(dx,dy,c,th)=>{const x=ox+a.face*dx,y=oy+dy,b=bay(x,y);if((k<1&&b>=k*16)||(th!==undefined&&b>=th*16))return;put(x,y,c,5)};
+  // 刃のまわりのエネルギー：根もとから中ほどが太く、先は尖る。外側はディザで抜く
+  for(let dx=x0;dx<=L;dx++){const t=(dx-8)/((L-8)||1),w=t>0.9?0:t>0.75?1:t>0.5?2:3;
+    for(let dy=-w;dy<=w;dy++){const d=Math.abs(dy);
+      if(d===0)dot(dx,dy,P.SBW);else if(d===1)dot(dx,dy,t>0.3?P.SB1:P.SB2);else dot(dx,dy,d===2?P.SB2:P.SB3,d===2?0.3+t*0.9:0.15+t*0.5)}}
+  // 突撃の衝撃波：後ろへ開く「く」の字を3重に。切っ先に小さく鋭いもの、体を包む大きいもの、その後ろにまばらなもの。2コマごとに 1px 前後して、ゆらぐ
+  const jit=(R.t>>1)&1;
+  for(const [n,ax0,len,sl] of [[0,L+3,9,0.62],[1,L*0.6+4,19,0.8],[2,L*0.22+2,23,0.92]]){const ax=Math.round(ax0)-jit*(n?1:0);
+    for(let q=0;q<=len;q++){const yy=Math.round(1.5+q*sl),u=q/len;
+      for(const sg of [-1,1]){
+        if(n===0){dot(ax-q,sg*yy,u<0.45?P.SBW:P.SB1,1.15-u*0.5);if(u<0.6)dot(ax-q-1,sg*yy,P.SB2,0.7)}
+        else{dot(ax-q,sg*yy,n===1?P.SB1:P.SB2,(n===1?1.05:0.7)*(1-u*0.55));if(n===1&&u<0.5)dot(ax-q+1,sg*yy,P.SBW,0.8-u)}}}}
   // 後ろへ流れる短い線（勢い）
-  for(const [yy,x1,x2] of [[-5,2,L*0.55],[4,-2,L*0.45],[-9,-4,L*0.3]])for(let dx=Math.round(x1);dx<=x2;dx++){const x=ox+a.face*dx,y=oy+yy;if(bay(x,y)<k*7&&((dx+yy)&1))put(x,y,P.SB3,5)}
+  for(const [yy,x1,x2] of [[-6,0,L*0.5],[5,-4,L*0.42],[-11,-8,L*0.28],[9,-10,L*0.2]])for(let dx=Math.round(x1);dx<=x2;dx++)if((dx+yy)&1)dot(dx,yy,P.SB3,0.45);
 }
 function drawArc(a,cx,cy){
   if(a.thrust)return drawThrust(a,cx,cy);
@@ -765,6 +774,11 @@ function actorStep(A,s){
     if(live&&live.key===p.atk)live.to=sw.ang;
     else{if(live)live.live=false;A.arcs.push({key:p.atk,live:true,x:pose.x,y:p.y,face:p.face,from:sw.from,to:sw.ang,reach:sw.reach*S,heavy:!!ATK[p.atk.id].heavy,fade:0,sx:1.2,sy:-22*S,thrust:!!A.look&&p.atk.id==='dash'})}
     const cur=A.arcs[A.arcs.length-1];cur.x=pose.x;cur.y=p.y;cur.face=p.face;cur.sx=sk.sh[0]*S;cur.sy=sk.sh[1]*S;cur.u=sw.u;
+    if(cur.thrust&&cur.live&&p.atk.f<=ATK[p.atk.id].act[1]){const f=p.face,by=p.y-1+sk.sh[1]+2,e=1-Math.pow(1-sw.u,3),L=sw.reach*e;
+      if(!cur.burst){cur.burst=true;ring(pose.x+f*6,by,13,8,P.BL1);wave(pose.x+f*14,by,16,3.2);dust(pose.x-f*6,p.y,6,-f*1.3,-0.25);R.shake=Math.max(R.shake,1.2)}
+      for(let i=0;i<3;i++){const u=Math.random();      // 刃の上の一点から、後ろ斜めへ散る粒。重力は弱く、すぐ減速する
+        R.parts.push({k:'spark',x:pose.x+f*(8+u*L),y:by+(Math.random()-0.5)*5,vx:-f*(1.2+Math.random()*2.6)+p.vx*0.5,vy:(Math.random()-0.5)*2.2,life:7+(Math.random()*8|0),max:15,c:Math.random()<0.5?P.BL1:P.BL2,grav:0.03,drag:0.9})}
+      if(R.t%2===0)R.parts.push({k:'spark',x:pose.x+f*(L+6),y:by,vx:f*0.6,vy:(Math.random()<0.5?-1:1)*(1.4+Math.random()*1.2),life:6,max:8,c:P.BLW,drag:0.88})}      // 切っ先から上下へはじける粒
     if(p.atk.f>ATK[p.atk.id].act[1])cur.live=false;
   }else if(live)live.live=false;
   for(let i=A.arcs.length-1;i>=0;i--){const a=A.arcs[i];if(!a.live&&++a.fade>9)A.arcs.splice(i,1)}
