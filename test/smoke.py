@@ -9,7 +9,7 @@ def check(name, cond, info=''):
     print(('OK  ' if cond else 'NG  ') + name, info); ok = ok and bool(cond)
 with sync_playwright() as p:
     b = p.chromium.launch(args=['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'])
-    for page in ['index.html', 'compare/size.html', 'compare/eyes.html', 'compare/hero.html', 'legacy/01.html', 'index.html?hero=white', 'index.html?hero=brown']:
+    for page in ['index.html', 'compare/size.html', 'compare/eyes.html', 'compare/hero.html', 'legacy/01.html', 'index.html?hero=white', 'index.html?hero=modern']:
         pg = b.new_page(viewport={'width': 1280, 'height': 720}); errs = []
         pg.on('pageerror', lambda e: errs.append(str(e)))
         pg.goto('file://' + str(root) + '/' + page); pg.wait_for_timeout(1200)

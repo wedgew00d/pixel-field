@@ -29,7 +29,7 @@ const P={SKY0:1,SKY1:2,SKY2:3,SKY3:4,SKY4:5,SUN:6,CL1:7,CL2:8,MT1:9,MT2:10,PN1:1
   ST0:13,ST1:14,ST2:15,ST3:16,LF0:17,LF1:18,LF2:19,LF3:20,LF4:21,BK0:22,BK1:23,BK2:24,
   SO0:25,SO1:26,SO2:27,WA0:28,WA1:29,WA2:30,WD0:31,WD1:32,LAMP:33,WIN:34,FL1:35,FL2:36,
   CK0:37,CK1:38,CK2:39,SC1:40,SC2:41,FACE:42,EYE:43,LTH:44,INK:45,HAZE:46,FLY:47,
-  NV0:48,NV1:49,NV2:50,SK0:51,SK1:52,HR0:53,HR1:54,HR2:55,BLW:56,BL1:57,BL2:58,BL3:59,AMB:60,AMD:61,CAVE:62,SBW:63,SB1:64,SB2:65,SB3:66,RB0:67,RB1:68,RB2:69};      // SB*：刃と剣閃（色は BL* と同じ。にじみの強さだけ別に持つ）
+  NV0:48,NV1:49,NV2:50,SK0:51,SK1:52,HR0:53,HR1:54,HR2:55,BLW:56,BL1:57,BL2:58,BL3:59,AMB:60,AMD:61,CAVE:62,SBW:63,SB1:64,SB2:65,SB3:66};      // SB*：刃と剣閃（色は BL* と同じ。にじみの強さだけ別に持つ）
 const NPAL=72, M_EARTH=200, M_BACK=201, M_WATER=202;
 const hex=h=>[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)];
 const DAY=new Array(NPAL).fill([0,0,0]);
@@ -49,8 +49,6 @@ setc('FACE','#2a2032');setc('EYE','#fff4c0');setc('LTH','#5c3c34');setc('INK','#
 setc('NV0','#1c2440');setc('NV1','#2c3c68');setc('NV2','#4a6498');
 setc('SK0','#c08a74');setc('SK1','#f0c4a4');
 setc('HR0','#7c88a8');setc('HR1','#c4cce0');setc('HR2','#f4f6ff');
-// フードの男（焦げ茶の版）のローブ
-setc('RB0','#33262c');setc('RB1','#5e4436');setc('RB2','#8c6a48');
 // 光る色（時間帯で変えない）：刃は水色、敵は琥珀色
 setc('BLW','#ffffff');setc('BL1','#a8f6ff');setc('BL2','#52d6ff');setc('BL3','#2a86d0');
 setc('SBW','#ffffff');setc('SB1','#a8f6ff');setc('SB2','#52d6ff');setc('SB3','#2a86d0');setc('AMB','#ffb84d');setc('AMD','#b8641c');
@@ -514,9 +512,9 @@ function drawHero(A,h,cx,cy,mode,gk){      // mode 0:通常 1:残像（市松で
 // ---- フードの男（約32px）。骨組みと動きは今の主人公と同じで、置くドットだけが違う ----
 // 見分けの印：前に突き出たフードのつば（目の代わりの「前に出る形」）、腰の後ろに垂れる裾2枚（紐の物理）、腰の帯と前に垂れる結び、手前の腕の籠手
 const HOOD=["...LLL...","..LLLLL..",".HHLLLLL.",".hHHHLLLL",".hHHHFFS.",".hHHHfSS.","..hHHsS..","..hhH...."];
-const LOOKS={
-  white:{r0:P.CK0,r1:P.CK1,r2:P.CK2,i0:P.NV0,i1:P.NV1,sash:P.SC1,sash2:P.SC2,b0:P.BK0,b1:P.LTH,gl:P.LTH},      // 白いローブに赤い帯
-  brown:{r0:P.RB0,r1:P.RB1,r2:P.RB2,i0:P.CK0,i1:P.CK1,sash:P.LTH,sash2:P.WD1,b0:P.BK0,b1:P.BK1,gl:P.WD1}};   // 焦げ茶のローブに生成りの服
+const LOOKS={      // どちらも白いローブ・濃紺の服・赤い帯・茶の籠手とブーツ。違いは、袖・帯の垂れ・裾の長さ・腿のベルト
+  white:{r0:P.CK0,r1:P.CK1,r2:P.CK2,i0:P.NV0,i1:P.NV1,sash:P.SC1,sash2:P.SC2,b0:P.BK0,b1:P.LTH,gl:P.LTH,sashLen:7,sleeve:'wide',tn:5},      // ファンタジー風：広い袖、前に長く垂れる帯、長い裾
+  modern:{r0:P.CK0,r1:P.CK1,r2:P.CK2,i0:P.NV0,i1:P.NV1,sash:P.SC1,sash2:P.SC2,b0:P.BK0,b1:P.LTH,gl:P.LTH,sashLen:3,sleeve:'rolled',tn:4,strap:true}};   // 現代風：まくった袖（前腕は素肌と籠手）、短い結び、やや短い裾、腿のベルト
 function drawHood(A,h,cx,cy,mode,gk){
   const K=LOOKS[A.look],sk=skeleton(h),f=h.face,X0=Math.round(h.x)-cx,Y0=Math.round(h.y)-cy-1;
   const pen=(lx,ly,c)=>{const x=X0+f*lx,y=Y0+ly;if(mode===1){if(((x+y)&1)&&bay(x,y)<gk)put(x,y,P.BL3,5)}else put(x,y,mode===2?P.BLW:c,5)};
@@ -527,7 +525,7 @@ function drawHood(A,h,cx,cy,mode,gk){
   const r=Math.round,hx=r(sk.hipX),hy=r(sk.hipY),sx=r(sk.sh[0]),sy=r(sk.sh[1]),kx=sx+r(sk.hd[0]-sk.sh[0]),ky=sy+r(sk.hd[1]-sk.sh[1])+1;   // 頭は「丸めた肩」からの決まった距離（首の件と同じ置き方）
   // 裾（世界の座標で持つので pen を通さない）。w：付け根の幅
   // 線ではなく四角い判を並べて、布の幅を出す（線だと紐に見えた）。後ろ側と下側の縁は暗い色
-  const tail=(ch,c,edge,w)=>{if(mode===1)return;const pp=ch.p;for(let i=1;i<ch.n;i++){const ww=i>ch.n-3?w-1:w,ax=Math.round(pp[i-1].x)-cx,ay=Math.round(pp[i-1].y)-cy,bx=Math.round(pp[i].x)-cx,by=Math.round(pp[i].y)-cy,n=Math.max(Math.abs(bx-ax),Math.abs(by-ay))||1;
+  const tail=(ch,c,edge,w)=>{if(mode===1)return;const pp=ch.p;for(let i=1;i<K.tn;i++){const ww=i>K.tn-3?w-1:w,ax=Math.round(pp[i-1].x)-cx,ay=Math.round(pp[i-1].y)-cy,bx=Math.round(pp[i].x)-cx,by=Math.round(pp[i].y)-cy,n=Math.max(Math.abs(bx-ax),Math.abs(by-ay))||1;
     for(let j=0;j<=n;j++){const x=Math.round(ax+(bx-ax)*j/n),y=Math.round(ay+(by-ay)*j/n);
       for(let u=0;u<ww;u++)for(let v=0;v<ww;v++)put(x-f*u,y+v,mode===2?P.BLW:(u===ww-1||(v===ww-1&&ww>2)?edge:c),5)}}};
   // 奥の腕、奥の裾、奥の脚
@@ -541,7 +539,6 @@ function drawHood(A,h,cx,cy,mode,gk){
       for(let d=-2;d<=2;d++){let c=K.r1;if(d===-2)c=K.r0;else if(d===1)c=K.r2;else if(d===2)c=K.i1;if(belt)c=d===-2?K.sash:K.sash2;pen(x+d,y,c)}
       if(u>0.8)pen(x-3,y,K.r0)}}                                       // 肩まわりを 1px 広く（首の後ろに溜まるフードの布）
   for(let j=-1;j<=1;j++)for(let d=-2;d<=2;d++)pen(hx+d,hy+j,d===-2?K.r0:d===2?K.i1:K.r1);
-  pen(hx+3,hy-1,K.sash);pen(hx+3,hy,K.sash);pen(hx+3,hy+1,K.sash2);       // 帯の結びが前に垂れる
   // 手前の脚とブーツ、手前の裾
   seg(hx+1,hy,sk.legF[0],sk.legF[1],S3,K.i1);
   seg(sk.legF[0],sk.legF[1],sk.legF[2],sk.legF[3]-1,S3,K.i1,K.b1,0.4);
@@ -549,12 +546,19 @@ function drawHood(A,h,cx,cy,mode,gk){
   // 腰から腿にかかるローブの裾（前は開けて、脚の動きを見せる）
   for(let j=1;j<=4;j++)for(let d=-3;d<=(j>2?0:1);d++)pen(hx+d,hy+j,d===-3||j===4?K.r0:d>=0&&j<3?K.r2:K.r1);
   tail(A.tailA,K.r1,K.r0,3);
+  if(K.strap){const mx=r((hx+1+sk.legF[0])/2),my=r((hy+sk.legF[1])/2)+1;for(let d=-1;d<=1;d++)pen(mx+d,my,P.INK)}      // 腿のベルト
+  // 帯の結びが前に垂れる（目の代わりの「前に出る形」の2つ目）。長い版は、走りと落下で先が後ろへ流れる
+  {const sway=h.kind==='run'?-1:h.kind==='dash'||h.kind==='airdash'?-2:h.kind==='fall'?-1:0;
+    for(let j=0;j<K.sashLen;j++){const o=j>3?sway:j>1?Math.sign(sway)*(Math.abs(sway)>1?1:0):0,y=h.kind==='rise'&&j>3?hy-1+3-(j-3):hy-1+j;
+      pen(hx+3+o,y,j===K.sashLen-1?K.sash:j%3===1?K.sash:K.sash2);if(j<2)pen(hx+2+o,y,K.sash)}}
   // フード：顔はあごだけ肌。目はつばの影の中
   {const C={L:K.r2,H:K.r1,h:K.r0,F:P.FACE,f:P.SK0,S:P.SK1,s:P.SK0};
     for(let j=0;j<8;j++)for(let i=0;i<9;i++){const ch=HOOD[j][i];if(ch!=='.')pen(kx+i-4,ky+j-4,C[ch])}}
   // 手前の腕：広い袖、前腕に籠手
-  seg(sx,sy,sk.armF[0],sk.armF[1],S2,K.r2);pen(r(sk.armF[0]),r(sk.armF[1])+2,K.r1);
-  seg(sk.armF[0],sk.armF[1],sk.armF[2],sk.armF[3],S2,K.r1,K.gl,0.45);
+  seg(sx,sy,sk.armF[0],sk.armF[1],S2,K.r2);
+  if(K.sleeve==='wide'){const ex=sk.armF[0],ey=sk.armF[1],mx=lerp(ex,sk.armF[2],0.5),my=lerp(ey,sk.armF[3],0.5);
+    seg(ex,ey,sk.armF[2],sk.armF[3],S2,K.gl);seg(ex,ey,mx,my,S3,K.r1);pen(r(mx),r(my)+2,K.r0);pen(r(mx)-1,r(my)+2,K.r0)}      // 肘から先へ広がる袖。袖口の下に影
+  else{pen(r(sk.armF[0]),r(sk.armF[1])+1,K.r0);seg(sk.armF[0],sk.armF[1],sk.armF[2],sk.armF[3],S2,P.SK0,K.gl,0.35)}                    // まくった袖：肘に折り返し、前腕は素肌から籠手
   {const ax=r(sk.armF[2]),ay=r(sk.armF[3]);for(const o of S2)pen(ax+o[0],ay+o[1],P.SK1)}
   let tip=null;
   if(sk.blade&&mode!==1){const b=sk.blade,ax=sk.armF[2],ay=sk.armF[3],tx=sk.sh[0]+Math.cos(b.ang)*b.reach,ty=sk.sh[1]+Math.sin(b.ang)*b.reach;
@@ -1039,8 +1043,8 @@ const SCRIPT=[[{},50],[{right:1},32],[{right:1,dash:1},20],[{right:1},6],[{right
   [{left:1,dash:1,jump:1},3],[{left:1,dash:1},12],[{left:1,attack:1},2],[{left:1},30],[{right:1},2],[{},40]];
 let auto=VIEWER,sci=0,scf=0;
 function newSims(){
-  if(!VIEWER){ACT=[[mkActor(1,0),sim]];const m=/[?&]hero=(\w+)/.exec(location.search);if(m&&LOOKS[m[1]])ACT[0][0].look=m[1]}      // ?hero=white / ?hero=brown で、本体をフードの男で遊べる
-  else if(VIEWER==='hero'){ACT=[[mkActor(1,-44),Z.create()],[mkActor(1,0),Z.create()],[mkActor(1,44),Z.create()]];ACT[0][0].label='今の主人公';ACT[1][0].look='white';ACT[1][0].label='フードの男・白いローブ';ACT[2][0].look='brown';ACT[2][0].label='フードの男・焦げ茶のローブ';for(const a of ACT){a[1].enemies.length=0;a[1].p.x+=90}sim=ACT[0][1]}
+  if(!VIEWER){ACT=[[mkActor(1,0),sim]];const m=/[?&]hero=(\w+)/.exec(location.search);if(m&&LOOKS[m[1]])ACT[0][0].look=m[1]}      // ?hero=white / ?hero=modern で、本体をフードの男で遊べる
+  else if(VIEWER==='hero'){ACT=[[mkActor(1,-44),Z.create()],[mkActor(1,0),Z.create()],[mkActor(1,44),Z.create()]];ACT[0][0].label='今の主人公';ACT[1][0].look='white';ACT[1][0].label='フードの男・ファンタジー風';ACT[2][0].look='modern';ACT[2][0].label='フードの男・現代風';for(const a of ACT){a[1].enemies.length=0;a[1].p.x+=90}sim=ACT[0][1]}
   else if(VIEWER==='eyes'){ACT=EYE_ORDER.map((e,i)=>{const A=mkActor(1,(i-2.5)*36);A.eye=e;A.label=EYES[e];return[A,Z.create()]});for(const a of ACT){a[1].enemies.length=0;a[1].p.x+=110}sim=ACT[0][1]}
   else{ACT=[[mkActor(1,-58),Z.create()],[mkActor(1,0),Z.create()],[mkActor(1.5,62),Z.create()]];ACT[0][0].label='今の基準（約32px・頭7px）';ACT[1][0].big=true;ACT[1][0].label='3頭身寄り（約36px・頭13px）';ACT[2][0].label='一回り大きく（約48px・頭11px）';for(const a of ACT){a[1].enemies.length=0;a[1].p.x+=60}sim=ACT[0][1]}
   if(VIEWER){for(const el of document.querySelectorAll('.tag'))el.remove();for(const [A] of ACT){A.tag=document.createElement('div');A.tag.className='tag';A.tag.textContent=A.label;document.body.appendChild(A.tag)}}
