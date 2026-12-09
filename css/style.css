@@ -10,12 +10,20 @@
     border:1px solid rgba(216,255,232,.35);border-radius:14px;padding:4px 12px}
   #heroBtn{position:absolute;right:12px;top:104px;font:inherit;font-size:12px;letter-spacing:.08em;color:#ffe0d8;background:rgba(8,12,22,.5);
     border:1px solid rgba(255,224,216,.35);border-radius:14px;padding:4px 12px}
+  #chestBtn{position:absolute;right:12px;top:136px;font:inherit;font-size:12px;letter-spacing:.08em;color:#ffe0d8;background:rgba(8,12,22,.5);
+    border:1px solid rgba(255,224,216,.35);border-radius:14px;padding:4px 12px}
+  #bustBtn{position:absolute;right:12px;top:168px;font:inherit;font-size:12px;letter-spacing:.08em;color:#ffe0d8;background:rgba(8,12,22,.5);
+    border:1px solid rgba(255,224,216,.35);border-radius:14px;padding:4px 12px}
   #postPanel{position:absolute;right:12px;top:136px;width:270px;padding:10px;border-radius:10px;background:rgba(8,12,22,.86);border:1px solid rgba(255,255,255,.18);display:none;z-index:5}
   #postPanel.show{display:block}
   .pbtn{display:block;width:100%;text-align:left;font:inherit;font-size:12px;color:#aab4c4;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.14);border-radius:6px;padding:6px 9px;margin:0 0 5px}
   .pbtn.on{color:#fff;border-color:rgba(168,246,255,.55);background:rgba(82,214,255,.14)} .pbtn.master{margin-bottom:9px;font-weight:600} .pbtn:disabled{opacity:.4}
   #postNote{font-size:11px;color:#ffb84d;line-height:1.5}
   body.viewer #postBtn{top:40px} body.viewer #postPanel{top:72px}
+  body.chibi #eyeBtn{top:72px} body.chibi #postPanel{top:200px}      /* 大きい頭身の見比べ：「表情」ボタンを「演出」の下に置く */
+  /* 縦持ち（絵が上の帯になる）では、顔に重ならないよう、この3つを絵の下へ並べる */
+  body.chibi #frame.band #eyeBtn{top:calc(var(--vh) + 10px);right:auto;left:12px} body.chibi #frame.band #heroBtn{top:calc(var(--vh) + 44px);right:auto;left:12px}
+  body.chibi #frame.band #chestBtn{top:calc(var(--vh) + 78px);right:auto;left:12px} body.chibi #frame.band #bustBtn{top:calc(var(--vh) + 112px);right:auto;left:12px} body.chibi #frame.band #postPanel{top:72px}
   /* UI はドットにしない（読みやすさ優先） */
   #hud{position:absolute;left:14px;top:12px;display:flex;align-items:center;gap:10px;font-size:11px;letter-spacing:.14em;
     color:#e8f4ff;text-shadow:0 1px 2px rgba(0,0,0,.7);pointer-events:none}

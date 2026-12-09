@@ -7,8 +7,8 @@
 (function () {
 'use strict';
 const Z = ZankoSim, T = Z.T, C = Z.C, ATK = Z.ATK, AU = window.ZankoAudio;
-const VERSION = 'v0.1.10';                     // 画面の左上にも出す（Pages に反映されたかを見分けるため）。上げるときは README も
-const VIEWER = window.PIXEL_VIEW || false;   // false=ゲーム 'size'=大きさと頭身の見比べ 'eyes'=目の見せ方の見比べ 'hero'=主人公の見比べ（今の主人公とフードの男）（ページ側で window.PIXEL_VIEW を立てる）
+const VERSION = 'v0.1.11';                     // 画面の左上にも出す（Pages に反映されたかを見分けるため）。上げるときは README も
+const VIEWER = window.PIXEL_VIEW || false;   // false=ゲーム 'size'=大きさと頭身の見比べ 'eyes'=目の見せ方の見比べ 'hero'=主人公の見比べ（今の主人公とフードの男） 'chibi'=大きい頭身（約50px・顔を出す絵柄）との見比べ 'chibieyes'=大きい頭身のオペレーターの目の形の見比べ（ページ側で window.PIXEL_VIEW を立てる）
 const SEED = 1, VWMAX = 640, VHMAX = 340, LREF = 214;      // LREF: 背景の層の絵で「地面」にあたる行
 let sim = Z.create();
 const LV = sim.L, WORLD = LV.W * T, WORLDH = LV.H * T, GROUNDY = LV.GY * T;
@@ -29,8 +29,9 @@ const P={SKY0:1,SKY1:2,SKY2:3,SKY3:4,SKY4:5,SUN:6,CL1:7,CL2:8,MT1:9,MT2:10,PN1:1
   ST0:13,ST1:14,ST2:15,ST3:16,LF0:17,LF1:18,LF2:19,LF3:20,LF4:21,BK0:22,BK1:23,BK2:24,
   SO0:25,SO1:26,SO2:27,WA0:28,WA1:29,WA2:30,WD0:31,WD1:32,LAMP:33,WIN:34,FL1:35,FL2:36,
   CK0:37,CK1:38,CK2:39,SC1:40,SC2:41,FACE:42,EYE:43,LTH:44,INK:45,HAZE:46,FLY:47,
-  NV0:48,NV1:49,NV2:50,SK0:51,SK1:52,HR0:53,HR1:54,HR2:55,BLW:56,BL1:57,BL2:58,BL3:59,AMB:60,AMD:61,CAVE:62,SBW:63,SB1:64,SB2:65,SB3:66};      // SB*：刃と剣閃（色は BL* と同じ。にじみの強さだけ別に持つ）
-const NPAL=72, M_EARTH=200, M_BACK=201, M_WATER=202;
+  NV0:48,NV1:49,NV2:50,SK0:51,SK1:52,HR0:53,HR1:54,HR2:55,BLW:56,BL1:57,BL2:58,BL3:59,AMB:60,AMD:61,CAVE:62,SBW:63,SB1:64,SB2:65,SB3:66,
+  SKO:67,BLS:68,MTH:69,IB0:70,IB1:71,IB2:72,IV0:73,IV1:74,IV2:75,HRD:76,HRO:77,CKO:78};      // SB*：刃と剣閃（色は BL* と同じ。にじみの強さだけ別に持つ）
+const NPAL=84, M_EARTH=200, M_BACK=201, M_WATER=202;
 const hex=h=>[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)];
 const DAY=new Array(NPAL).fill([0,0,0]);
 const setc=(k,h)=>DAY[P[k]]=hex(h);
@@ -49,6 +50,9 @@ setc('FACE','#2a2032');setc('EYE','#fff4c0');setc('LTH','#5c3c34');setc('INK','#
 setc('NV0','#1c2440');setc('NV1','#2c3c68');setc('NV2','#4a6498');
 setc('SK0','#c08a74');setc('SK1','#f0c4a4');
 setc('HR0','#7c88a8');setc('HR1','#c4cce0');setc('HR2','#f4f6ff');
+// 大きい頭身のキャラ（js/chibi.js）で足した色：輪郭（肌・髪・白い服）、頬、口、瞳（青と紫）、髪の一番暗い影
+setc('SKO','#8a5048');setc('BLS','#f0a090');setc('MTH','#c4706a');setc('IB0','#1c2c5c');setc('IB1','#3a6cc0');setc('IB2','#7cc4f0');
+setc('IV0','#3c1c50');setc('IV1','#8a4cc0');setc('IV2','#d49cf0');setc('HRD','#5c6690');setc('HRO','#444c70');setc('CKO','#5c5670');
 // 光る色（時間帯で変えない）：刃は水色、敵は琥珀色
 setc('BLW','#ffffff');setc('BL1','#a8f6ff');setc('BL2','#52d6ff');setc('BL3','#2a86d0');
 setc('SBW','#ffffff');setc('SB1','#a8f6ff');setc('SB2','#52d6ff');setc('SB3','#2a86d0');setc('AMB','#ffb84d');setc('AMD','#b8641c');
@@ -456,6 +460,14 @@ function simChain(ch,ax,ay,g,wind,floor){const p=ch.p;
   for(let i=1;i<ch.n;i++){const q=p[i],vx=(q.x-q.px)*0.86,vy=(q.y-q.py)*0.86;q.px=q.x;q.py=q.y;q.x+=vx+wind;q.y+=vy+g}
   for(let k=0;k<3;k++)for(let i=1;i<ch.n;i++){const a=p[i-1],b=p[i];let dx=b.x-a.x,dy=b.y-a.y;const d=Math.hypot(dx,dy)||0.001,e=(d-ch.seg)/d;b.x-=dx*e;b.y-=dy*e;if(b.y>floor)b.y=floor}
 }
+// 大きい頭身のキャラ（js/chibi.js）。見比べ compare/chibi.html でだけ使う
+const CH=((VIEWER==='chibi'||VIEWER==='chibieyes')&&window.PixelChibi)?window.PixelChibi({P,put,addLight,mkChain,simChain,W:()=>W}):null;
+function chibiStep(){const p=ACT[0][1].p;
+  for(const c of CH.list){
+    if(c.kind==='hero'){const dx=p.x-34-c.x;      // 32px の主人公の左隣へ、歩いてついていく
+      if(Math.abs(dx)>(c.walk?1:7)){c.walk=1;c.face=dx>0?1:-1;c.x+=clamp(dx,-1,1)}else{c.walk=0;c.face=p.face}}
+    else if(!c.fixed)c.face=NPC.face;
+    CH.step(c,simT,windAmp(simT,c.x))}}
 const S3=[[-1,-1],[0,-1],[1,-1],[-1,0],[0,0],[1,0],[-1,1],[0,1],[1,1]],S2=[[0,0],[1,0],[0,1],[1,1]],S1=[[0,0]];
 function drawHero(A,h,cx,cy,mode,gk){      // mode 0:通常 1:残像（市松で水色） 2:白く光る
   if(A.S>1)return drawHeroBig(A,h,cx,cy,mode,gk);
@@ -808,6 +820,8 @@ function fxStep(){
   for(let i=POST.waves.length-1;i>=0;i--)if(++POST.waves[i].t>=POST.waves[i].max)POST.waves.splice(i,1);
   POST.ca*=0.9;
   let fx=0,fy=1e9,dead=false;for(const [A,s] of ACT){fx+=A.pose.x/ACT.length;fy=Math.min(fy,s.p.y);dead=dead||s.p.dead}
+  if(VIEWER==='chibi')fx-=59;                      // 4人の並びの真ん中を映す
+  if(VIEWER==='chibieyes'&&W>=EYEROW.w)fx=EYEROW.cx;      // 目の形の見比べ：6人が収まる画面では、並びの真ん中に固定。狭い画面では主人公について行く
   const p0=ACT[0][1].p,tx=fx+(VIEWER?0:p0.face*W*0.07)-W/2,ty=fy-REF;
   if(!dead){R.cam.x+=(tx-R.cam.x)*0.14;R.cam.y+=(ty-R.cam.y)*(p0.ground?0.12:0.09)}
   R.cam.x=clamp(R.cam.x,0,Math.max(0,WORLD-W));R.cam.y=clamp(R.cam.y,0,Math.max(0,WORLDH-H));
@@ -815,7 +829,7 @@ function fxStep(){
   for(let i=leaves.length-1;i>=0;i--){const q=leaves[i];q.x+=0.25+windAmp(simT,q.x)*0.22+Math.sin(simT*5+q.ph)*0.3;q.y+=0.28+Math.cos(simT*5+q.ph)*0.12;
     if(--q.life<=0||Z.tile(LV,q.x,q.y)===1||q.x>WORLD)leaves.splice(i,1)}
   for(const q of flies){q.x+=Math.sin(simT*0.7+q.ph)*0.16;q.y=q.by+Math.sin(simT*0.5+q.ph*2)*8}
-  npcStep();
+  npcStep();if(CH)chibiStep();
 }
 
 function bodies(tod){const k=Math.floor(tod)%4,f=tod-Math.floor(tod);
@@ -862,12 +876,13 @@ function render(s){
       spriteFB(sp,Math.round(e.x)-(sp.w>>1)-cx+jx,Math.round(e.y)-sp.h-cy,5,e.type==='patrol'&&e.dir<0,e.flash>4?P.BLW:0);
       if(e.type==='patrol'){const ex=Math.round(e.x)+e.dir*6-cx,ey=Math.round(e.y)-8-cy;addLight(ex,ey,2,5,9,0)}
       if(e.hp<e.maxHp){const w=Math.max(12,e.hw*2),x0=Math.round(e.x)-(w>>1)-cx,y0=Math.round(e.y)-e.h-5-cy;for(let i=0;i<w;i++)put(x0+i,y0,i<w*e.hp/e.maxHp?P.AMB:P.INK,5)}}
-    if(!VIEWER)drawOperator(cx,cy);
+    if(!VIEWER||CH)drawOperator(cx,cy);
+    if(CH)for(const c of CH.list)CH.draw(c,cx,cy,windAmp(t,c.x)>=2?1:0);
     // 残像、主人公、剣閃
     for(const [A,as] of ACT){const p=as.p;
       for(const g of A.ghosts)if(g.life<8)drawHero(A,g.pose,cx,cy,1,g.life*2+2);
       let tip=null;
-      if(!p.dead&&!(p.inv>0&&p.stun<=0&&(R.t&3)<2)){const full=p.charge>=C.CHARGE_T&&(R.t&7)<2;tip=drawHero(A,A.pose,cx,cy,full?2:0).tip}
+      if(!p.dead&&!(p.inv>0&&p.stun<=0&&(R.t&3)<2)&&!(VIEWER==='chibieyes'&&W<EYEROW.w)){const full=p.charge>=C.CHARGE_T&&(R.t&7)<2;tip=drawHero(A,A.pose,cx,cy,full?2:0).tip}
       for(const a of A.arcs)drawArc(a,cx,cy);
       if(tip)addLight(tip[0],tip[1],tip[2]?4:9,tip[2]?9:18,tip[2]?15:30,2);
       for(const a of A.arcs){const k=a.live?1:1-a.fade/10;if(k>0.3)addLight(Math.round(a.x)-cx+a.face*Math.round(a.reach*0.55),Math.round(a.y)-Math.round(22*A.S)-cy,a.heavy?12:8,a.heavy?26:18,a.heavy?44:32,2)}}
@@ -989,9 +1004,10 @@ function postDraw(){
 function layout(){
   const fw=frame.clientWidth,fh=frame.clientHeight;if(!fw||!fh)return;
   const band=fh/fw>1.25,bh=band?Math.round(Math.min(fw*0.8,fh*0.56)):fh,dpr=window.devicePixelRatio||1;
-  const f=Math.max(1,Math.round(bh*dpr/((VIEWER==='eyes'||VIEWER==='hero')?132:VIEWER?176:256)));
+  const f=Math.max(1,Math.round(bh*dpr/((VIEWER==='eyes'||VIEWER==='hero'||CH)?132:VIEWER?176:256)));
   const nw=clamp(Math.ceil(fw*dpr/f),160,VWMAX),nh=clamp(Math.ceil(bh*dpr/f),120,VHMAX);
   $('view').style.height=bh+'px';frame.classList.toggle('band',band);
+  frame.style.setProperty('--vh',bh+'px');      // 縦持ちで、絵の下にボタンを置くための高さ（大きい頭身の見比べ）
   if(img&&nw===W&&nh===H&&canvas.style.width===(W*f/dpr)+'px'){measureButtons();return}
   W=nw;H=nh;canvas.width=W;canvas.height=H;canvas.style.width=(W*f/dpr)+'px';canvas.style.height=(H*f/dpr)+'px';
   frame.classList.toggle('band',band);$('view').style.height=bh+'px';
@@ -1007,7 +1023,7 @@ addEventListener('keydown',e=>{const act=KEYMAP[e.code];if(act)e.preventDefault(
   if(e.code==='KeyT'){todGo=true;return}
   if(e.code==='KeyP'){POST.on=!POST.on;postShow();postUI();return}
   if(e.code==='KeyH'&&!VIEWER){setHero();return}
-  if(e.code==='KeyB'){setEye(EYE_ORDER[(EYE_ORDER.indexOf(R.eye)+1)%6]);return}
+  if(e.code==='KeyB'){if(CH)setExpr((chExpr+1)%CH.EXPR.length);else setEye(EYE_ORDER[(EYE_ORDER.indexOf(R.eye)+1)%6]);return}
   if(e.code==='KeyM'&&AU){AU.setVol('bgm',AU.vol.bgm>0?0:50);return}
   if(!act)return;held[act]=true;if(act in latch)latch[act]=2;
   if(act==='left'||act==='right'){const dir=act==='left'?-1:1,now=performance.now();if(lastTap.dir===dir&&now-lastTap.at<240)tapDash={dir};lastTap={dir,at:now}}});
@@ -1054,8 +1070,16 @@ function setEye(v){R.eye=v;$('eyeBtn').textContent='目：'+EYES[v]}
 const HEROES=[[undefined,'今の主人公'],['white','フードの男']];
 function setHero(look){const A=ACT[0][0];if(arguments.length===0)look=HEROES[(HEROES.findIndex(h=>h[0]===A.look)+1)%HEROES.length][0];A.look=look;A.tailA.init=A.tailB.init=A.pony.init=A.chest.init=false;
   const b=$('heroBtn');if(b)b.textContent='キャラ：'+(HEROES.find(h=>h[0]===look)||[0,'フードの男（現代風）'])[1]}
-if($('heroBtn'))$('heroBtn').addEventListener('click',()=>setHero());
-$('eyeBtn').addEventListener('click',()=>setEye(EYE_ORDER[(EYE_ORDER.indexOf(R.eye)+1)%6]));
+// 大きい頭身の見比べでは、同じボタンで主人公の目の型を替える（基準の3種：たれ目 → つり目 → 半目）
+let chChest=1;function setChest(v){chChest=v;for(const c of CH.list)c.chest=v;const b=$('chestBtn');if(b)b.textContent='胸の揺れ：'+CH.CHEST[v]}
+if($('chestBtn'))$('chestBtn').addEventListener('click',()=>setChest((chChest+1)%CH.CHEST.length));
+let chBust=0;function setBust(v){chBust=v;for(const c of CH.list)c.bust=v;const b=$('bustBtn');if(b)b.textContent='胸の大きさ：'+CH.BUST[v]}
+if($('bustBtn'))$('bustBtn').addEventListener('click',()=>setBust((chBust+1)%CH.BUST.length));
+let heroEye=1;function setHeroEye(v){heroEye=v;const k=CH.EYE_BASE[v];for(const c of CH.list)if(c.kind==='hero')c.eye=k;const b=$('heroBtn');if(b)b.textContent='主人公の目：'+CH.EYE[k].name}
+if($('heroBtn'))$('heroBtn').addEventListener('click',()=>CH?setHeroEye((heroEye+1)%CH.EYE_BASE.length):setHero());
+// 大きい頭身の見比べでは、同じボタンで表情を切り替える（自動 → 通常 → 横目 → 微笑み → にっこり）
+let chExpr=0;function setExpr(v){chExpr=v;for(const c of CH.list)c.expr=v;$('eyeBtn').textContent='表情：'+CH.EXPR[v]}
+$('eyeBtn').addEventListener('click',()=>CH?setExpr((chExpr+1)%CH.EXPR.length):setEye(EYE_ORDER[(EYE_ORDER.indexOf(R.eye)+1)%6]));
 let ext=null;                               // 検証用：外から入れる入力
 function readInput(){
   if(ext)return Object.assign({},ext);
@@ -1083,17 +1107,24 @@ const SCRIPT=[[{},50],[{right:1},32],[{right:1,dash:1},20],[{right:1},6],[{right
   [{attack:1},2],[{},7],[{attack:1},2],[{},8],[{attack:1},2],[{},36],[{attack:1},52],[{},46],[{jump:1},10],[{jump:1,attack:1},2],[{},40],
   [{left:1,dash:1,jump:1},3],[{left:1,dash:1},12],[{left:1,attack:1},2],[{left:1},30],[{right:1},2],[{},40],
   [{right:1,dash:1},7],[{right:1,dash:1,attack:1},2],[{right:1},6],[{},34],[{left:1,dash:1},7],[{left:1,dash:1,attack:1},2],[{left:1},6],[{},30],[{right:1},2],[{},24]];      // 最後の2回は地上のダッシュ斬り（右と左）
+const EYEROW={x0:150,dx:36,cx:150+2.5*36-10,w:236};      // 目の形の見比べの並び（左端、間隔、映す中心、収まる幅）
+const SCRIPT_PAN=[[{},150],[{right:1},150],[{},150],[{left:1},150],[{},60]],SCRIPT_STAY=[[{},900]];      // 狭い画面では主人公が端から端へ歩いて、画面を送る
+const SCRIPT_CALM=[[{},170],[{right:1},30],[{},130],[{left:1},30],[{},150],[{right:1},2],[{},60]];      // 大きい頭身の見比べ用：立つ・歩く・立つだけ
 let auto=VIEWER,sci=0,scf=0;
 function newSims(){
   if(!VIEWER){ACT=[[mkActor(1,0),sim]];const m=/[?&]hero=(\w+)/.exec(location.search);if(m&&LOOKS[m[1]])ACT[0][0].look=m[1];const hb=$('heroBtn');if(hb)hb.textContent='キャラ：'+(ACT[0][0].look==='white'?'フードの男':ACT[0][0].look?'フードの男（現代風）':'今の主人公')}      // ?hero=white / ?hero=modern で、本体をフードの男で遊べる
   else if(VIEWER==='hero'){ACT=[[mkActor(1,-44),Z.create()],[mkActor(1,0),Z.create()],[mkActor(1,44),Z.create()]];ACT[0][0].label='今の主人公';ACT[1][0].look='white';ACT[1][0].label='フードの男・ファンタジー風';ACT[2][0].look='modern';ACT[2][0].label='フードの男・現代風';for(const a of ACT){a[1].enemies.length=0;a[1].p.x+=90}sim=ACT[0][1]}
+  else if(VIEWER==='chibi'){ACT=[[mkActor(1,0),Z.create()]];ACT[0][0].label='主人公 32px（今の基準）';ACT[0][1].enemies.length=0;ACT[0][1].p.x+=90;sim=ACT[0][1];
+    CH.list.length=0;CH.make('op',NPC.x+42,GROUNDY,1).label='オペレーター 50px';CH.make('hero',sim.p.x-34,GROUNDY,1).label='主人公 50px・頭21px';NPC.label='オペレーター 32px';setExpr(chExpr);setHeroEye(heroEye);setChest(chChest);setBust(chBust)}
+  else if(VIEWER==='chibieyes'){ACT=[[mkActor(1,0),Z.create()]];ACT[0][0].label='主人公 32px';ACT[0][1].enemies.length=0;ACT[0][1].p.x=EYEROW.x0-34;sim=ACT[0][1];NPC.label='オペレーター 32px';
+    CH.list.length=0;CH.EYELIST.forEach((v,i)=>{const c=CH.make('op',EYEROW.x0+i*EYEROW.dx,GROUNDY,1);c.eye=v[0];c.fixed=true;c.label=v[1]});setExpr(chExpr)}
   else if(VIEWER==='eyes'){ACT=EYE_ORDER.map((e,i)=>{const A=mkActor(1,(i-2.5)*36);A.eye=e;A.label=EYES[e];return[A,Z.create()]});for(const a of ACT){a[1].enemies.length=0;a[1].p.x+=110}sim=ACT[0][1]}
   else{ACT=[[mkActor(1,-58),Z.create()],[mkActor(1,0),Z.create()],[mkActor(1.5,62),Z.create()]];ACT[0][0].label='今の基準（約32px・頭7px）';ACT[1][0].big=true;ACT[1][0].label='3頭身寄り（約36px・頭13px）';ACT[2][0].label='一回り大きく（約48px・頭11px）';for(const a of ACT){a[1].enemies.length=0;a[1].p.x+=60}sim=ACT[0][1]}
-  if(VIEWER){for(const el of document.querySelectorAll('.tag'))el.remove();for(const [A] of ACT){A.tag=document.createElement('div');A.tag.className='tag';A.tag.textContent=A.label;document.body.appendChild(A.tag)}}
+  if(VIEWER){for(const el of document.querySelectorAll('.tag'))el.remove();for(const A of ACT.map(a=>a[0]).concat(CH?[NPC,...CH.list]:[])){A.tag=document.createElement('div');A.tag.className='tag';A.tag.textContent=A.label;document.body.appendChild(A.tag)}}
   for(const [A,s] of ACT){A.lastX=s.p.x;actorStep(A,s)}
   sci=scf=0;
 }
-function scriptInput(){const st=SCRIPT[sci];if(++scf>=st[1]){scf=0;if(++sci>=SCRIPT.length){newSims();return{}}}return Object.assign({},st[0])}
+function scriptInput(){const SC=VIEWER==='chibieyes'?(W>=EYEROW.w?SCRIPT_STAY:SCRIPT_PAN):CH?SCRIPT_CALM:SCRIPT,st=SC[sci];if(++scf>=st[1]){scf=0;if(++sci>=SC.length){newSims();return{}}}return Object.assign({},st[0])}
 function tick(){
   const inp=auto?scriptInput():readInput();
   for(const [A,s] of ACT){Z.step(s,inp);
@@ -1105,10 +1136,13 @@ const hpEl=$('hp'),todEl=$('tod');let hpShown=-1,todShown='';
 function hud(){const hp=Math.max(0,sim.p.hp);if(hp!==hpShown){hpShown=hp;hpEl.style.width=(hp/C.HP*100)+'%'}
   const nm=TODNAME[Math.round(tod)%4];if(nm!==todShown){todShown=nm;todEl.textContent=nm}
   if(VIEWER){const k=parseFloat(canvas.style.width)/W,r=canvas.getBoundingClientRect(),cx=Math.round(R.cam.x),cy=Math.round(R.cam.y);
-    ACT.forEach(([A,s],i)=>{const el=A.tag;el.style.left=(r.left+(A.pose.x-cx)*k)+'px';el.style.top=(r.top+(s.p.y-cy+7+(VIEWER?(i&1)*9:0))*k)+'px'})}}
+    ACT.forEach(([A,s],i)=>{const el=A.tag;el.style.left=(r.left+(A.pose.x-cx)*k)+'px';el.style.top=(r.top+(s.p.y-cy+7+(CH?9:(i&1)*9))*k)+'px'});
+    if(VIEWER==='chibieyes')ACT[0][0].tag.style.visibility=W<EYEROW.w?'hidden':'';      // 狭い画面では主人公を描かない（画面を送る役だけ。顔に重なるため）
+    if(CH){[NPC,...CH.list].forEach((c,i)=>{c.tag.style.left=(r.left+(c.x-cx)*k)+'px';c.tag.style.top=(r.top+(GROUNDY-cy+7+(i&1)*9)*k)+'px';c.tag.style.visibility=(c.x-cx<-6||c.x-cx>W+6)?'hidden':''});
+      for(const el of document.querySelectorAll('.tag')){const hw=el.offsetWidth/2+4;el.style.left=clamp(parseFloat(el.style.left),hw,innerWidth-hw)+'px'}}}}
 function present(){if(!img)return;if(POST.on&&POST.ok&&GT){try{postDraw()}catch(err){console.warn(err);POST.ok=false;postShow()}}
   if(!(POST.on&&POST.ok&&GT)){view.set(out);ctx.putImageData(img,0,0)}hud()}
-document.body.classList.toggle('viewer',!!VIEWER);document.body.classList.toggle('eyes',VIEWER==='eyes'||VIEWER==='hero');
+document.body.classList.toggle('viewer',!!VIEWER);document.body.classList.toggle('eyes',VIEWER==='eyes'||VIEWER==='hero');document.body.classList.toggle('chibi',!!CH);
 if(VIEWER)$('modeBtn').addEventListener('click',()=>{auto=!auto;$('modeBtn').textContent=auto?'自動再生中（押すと自分で操作）':'自分で操作中（押すと自動再生）';newSims();releaseAll()});
 addEventListener('resize',layout);if(window.visualViewport)visualViewport.addEventListener('resize',layout);
 $('ver').textContent='pixel-field '+VERSION;

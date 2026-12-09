@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>pixel-field 見比べ：大きい頭身のオペレーター 目の形</title>
+<meta name="claude:search" content="コードだけで描いたドット絵の見比べページ。全身 約50px・頭21pxのデフォルメ寄りのオペレーター（銀のボブ、紫の目、ヘッドセット、白い上着）を6人並べ、目の形だけを変えている（つり目、大きい瞳、白目あり、たれ目、丸い目、半目）。表情ボタンで通常・横目・微笑み・にっこりを切り替え、時間帯も変えられる。pixel-field の試作。">
+<link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+<div id="frame">
+  <div id="view"><div id="box"><canvas id="c" width="480" height="270"></canvas><canvas id="gl"></canvas></div></div>
+  <div id="hud"><span>HP</span><div id="hpbox"><div id="hp"></div></div></div>
+  <div id="ver"></div>
+  <button id="todBtn">時間帯：<span id="tod">夕</span></button>
+  <button id="eyeBtn">表情：自動</button>
+  <button id="postBtn">演出：ON</button>
+  <div id="postPanel"><div id="postList"></div><div id="postNote"></div></div>
+  <button id="modeBtn">自動再生中（押すと自分で操作）</button>
+  <div class="stick" id="stick"><div class="stick-knob" id="stickKnob"></div></div>
+  <div class="tbtn dash" data-act="dash">DASH</div>
+  <div class="tbtn attack" data-act="attack">斬</div>
+  <div class="tbtn jump" data-act="jump">JUMP</div>
+  <div id="bar">
+    <span><b>A D</b>移動（2度押しでダッシュ）</span>
+    <span><b>左クリック / J</b>斬る（長押しで溜め）</span>
+    <span><b>右クリック / Space</b>ジャンプ・空中でエアダッシュ</span>
+    <span><b>Shift</b>ダッシュ</span>
+    <span><b>T</b>時間帯</span><span><b>M</b>BGM</span><span><b>P</b>演出の入切</span><span><b>B</b>表情</span>
+  </div>
+</div>
+<script>window.PIXEL_VIEW='chibieyes';</script>
+<script src="../js/level.js"></script>
+<script src="../js/sim.js"></script>
+<script src="../js/audio.js"></script>
+<script src="../js/chibi.js"></script>
+<script src="../js/game.js"></script>
+</body>
+</html>
